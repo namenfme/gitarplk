@@ -9,6 +9,7 @@
     "attach": "node scripts/attach-scores.mjs",
     "verify:converter": "node scripts/verify-converter.mjs",
     "verify:guitar-only": "node scripts/verify-guitar-only.mjs",
+    "verify:mobile": "node scripts/verify-mobile.mjs",
     "verify:ui": "node scripts/verify-ui.mjs"
   },
   "dependencies": {

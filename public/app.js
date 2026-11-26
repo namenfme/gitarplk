@@ -14,7 +14,7 @@
 import { AlphaTabPlayer } from './js/alphatab-player.js';
 import { TransportBar } from './js/ui-transport.js';
 import { TrackMixer } from './js/ui-mixer.js';
-import { SongLibrary } from './js/song-library.js';
+import { SongLibrary, setRigCollapsed } from './js/song-library.js';
 import { AddSongDashboard } from './js/ui-add-song.js';
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -113,12 +113,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // Collapse/expand the mixer drawer. On mobile it overlays the workspace
-  // (see the max-width: 900px breakpoint in style.css), so start collapsed
-  // there instead of covering the screen on load; on desktop it stays open
-  // as a permanent column, matching prior behavior.
+  // Rig inspector fold on phones.
+  const metaPanel = document.getElementById('song-meta-panel');
+  document.getElementById('btn-toggle-rig').addEventListener('click', () => {
+    setRigCollapsed(metaPanel, !metaPanel.classList.contains('rig-collapsed'));
+  });
+
+  // Collapse/expand the mixer drawer. On phones it overlays the workspace
+  // (see the phone breakpoint in style.css - narrow screens and landscape
+  // phones), so start collapsed there instead of covering the screen on
+  // load; on desktop it stays open as a permanent column.
   const mixerPanel = document.getElementById('mixer-panel');
-  if (window.matchMedia('(max-width: 900px)').matches) {
+  if (window.matchMedia('(max-width: 900px), (max-height: 500px)').matches) {
     mixerPanel.classList.add('collapsed');
   }
   document.getElementById('btn-toggle-mixer').addEventListener('click', () => {

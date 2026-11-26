@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>GITARPLK - Interactive Guitar Tab Player</title>
     <link rel="stylesheet" href="style.css">
 
@@ -59,11 +59,14 @@
                         <span id="display-album" class="meta-chip"></span>
                         <span id="display-difficulty" class="meta-chip"></span>
                         <span id="display-bpm" class="meta-chip"></span>
+                        <!-- Phones only: folds the rig inspector away to give the score room -->
+                        <button id="btn-toggle-rig" class="rig-toggle" type="button"
+                                aria-controls="rig-inspector" aria-expanded="true">Rig ▴</button>
                     </div>
                 </div>
 
                 <!-- Rig & Preset Inspector (project metadata, not AlphaTab) -->
-                <div class="rig-inspector">
+                <div id="rig-inspector" class="rig-inspector">
                     <div class="rig-card">
                         <div class="card-label">AMP HEAD</div>
                         <div id="rig-amp-title" class="card-title">—</div>

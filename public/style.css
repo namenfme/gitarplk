@@ -16,6 +16,16 @@
     --radius:        6px;
     --transport-h:   64px;
     --topbar-h:      56px;
+
+    /* Safe-area insets (notch, home indicator, rounded corners). Zero on
+       desktop; non-zero on phones thanks to viewport-fit=cover. */
+    --safe-t: env(safe-area-inset-top, 0px);
+    --safe-r: env(safe-area-inset-right, 0px);
+    --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px);
+    /* Bar heights including the insets they have to clear. */
+    --topbar-total:    calc(var(--topbar-h) + var(--safe-t));
+    --transport-total: calc(var(--transport-h) + var(--safe-b));
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -63,14 +73,14 @@ body {
    Top bar
    ================================================================== */
 .player-topbar {
-    height: var(--topbar-h);
+    height: var(--topbar-total);
     flex-shrink: 0;
     background-color: var(--bg-panel);
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px;
+    padding: var(--safe-t) calc(20px + var(--safe-r)) 0 calc(20px + var(--safe-l));
     z-index: 10;
 }
 
@@ -142,7 +152,7 @@ body {
     display: flex;
     flex: 1;
     min-height: 0;               /* lets children scroll instead of pushing */
-    padding-bottom: var(--transport-h);
+    padding-bottom: var(--transport-total);
 }
 
 /* ---- Sidebar -------------------------------------------------- */
@@ -243,6 +253,9 @@ body {
 .meta-title-group { display: flex; align-items: baseline; gap: 14px; margin-bottom: 14px; flex-wrap: wrap; }
 .meta-title-group h1 { font-size: 22px; color: #fff; }
 .meta-title-group h3 { font-size: 15px; color: var(--text-dim); font-weight: 400; }
+/* Rig fold toggle - only shown inside the phone breakpoint. */
+.rig-toggle { display: none; }
+
 .status-badge {
     font-size: 10px;
     padding: 3px 8px;
@@ -285,6 +298,9 @@ body {
     overflow-x: auto;
     background-color: #fafafa;   /* sheet music reads best on a light ground */
     position: relative;
+    /* AlphaTab gives its cursor layer a high z-index; without a stacking
+       context of our own it paints over the mixer drawer and the modal. */
+    isolation: isolate;
 }
 .alphatab-surface { padding: 10px 0 40px; }
 
@@ -406,14 +422,15 @@ body {
     left: 0;
     right: 0;
     bottom: 0;
-    height: var(--transport-h);
+    height: var(--transport-total);
     background: rgba(20, 22, 26, 0.97);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--border-strong);
     display: flex;
     align-items: center;
     gap: 22px;
-    padding: 0 20px;
+    /* The home indicator sits under the bar's padding, not its controls. */
+    padding: 0 calc(20px + var(--safe-r)) var(--safe-b) calc(20px + var(--safe-l));
     z-index: 50;
 }
 .transport-bar.is-loading .tp-transport { opacity: 0.45; }
@@ -1068,15 +1085,17 @@ input[type="range"]:not(.tp-progress)::-moz-range-thumb {
     .rig-preview { position: static; }
 }
 
-@media (max-width: 900px) {
+/* Phone layout: narrow screens, and landscape phones (wide but short -
+   a Pixel 7 on its side is 915px wide, yet only ~400px tall). */
+@media (max-width: 900px), (max-height: 500px) {
     .btn-hamburger { display: inline-flex; align-items: center; justify-content: center; }
 
     /* Sidebar becomes an off-canvas drawer over the workspace instead of a
        permanent column, so the tab viewport gets the full screen width. */
     .sidebar {
         position: fixed;
-        top: var(--topbar-h);
-        bottom: var(--transport-h);
+        top: var(--topbar-total);
+        bottom: var(--transport-total);
         left: 0;
         width: 280px;
         max-width: 85vw;
@@ -1086,15 +1105,17 @@ input[type="range"]:not(.tp-progress)::-moz-range-thumb {
         box-shadow: 4px 0 18px rgba(0, 0, 0, 0.5);
     }
     .sidebar.open { transform: translateX(0); }
+    .sidebar { padding-left: var(--safe-l); width: calc(280px + var(--safe-l)); }
+    .mixer-panel { padding-right: var(--safe-r); }
 
     .sidebar-backdrop {
-        top: var(--topbar-h);
+        top: var(--topbar-total);
         left: 0;
         right: 0;
-        bottom: var(--transport-h);
+        bottom: var(--transport-total);
     }
 
-    .mixer-panel { position: fixed; right: 0; top: var(--topbar-h); bottom: var(--transport-h); z-index: 40; }
+    .mixer-panel { position: fixed; right: 0; top: var(--topbar-total); bottom: var(--transport-total); z-index: 40; }
     .tp-zoom-group, .tp-status-group { display: none; }
     .step-text small { display: none; }
 
@@ -1152,3 +1173,185 @@ input[type="range"]:not(.tp-progress)::-moz-range-thumb {
     .tp-play { width: 36px; height: 36px; font-size: 13px; }
     .tp-btn { min-width: 26px; height: 26px; }
 }
+
+/* ==================================================================
+   Touch sizing: phones, landscape phones and any coarse pointer
+   - every tap target is at least 44x44 CSS px (Apple HIG / WCAG 2.5.5)
+   - text inputs are 16px, below which iOS Safari zooms in on focus
+   ================================================================== */
+@media (max-width: 900px), (max-height: 500px), (pointer: coarse) {
+    :root { --topbar-h: 60px; --transport-h: 64px; }
+
+    .btn-hamburger { width: 44px; height: 44px; font-size: 18px; }
+    .btn-accent, .btn-ghost { min-height: 44px; }
+    .topbar-actions .btn-accent, .topbar-actions .btn-ghost { white-space: nowrap; }
+
+    .sidebar-header input { min-height: 44px; font-size: 16px; }
+
+    /* One horizontally scrolling row of chips instead of three wrapped rows. */
+    .artist-filters {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        gap: 6px;
+        margin-left: -15px;
+        margin-right: -15px;
+        padding: 0 15px 2px;
+        scrollbar-width: none;
+    }
+    .artist-filters::-webkit-scrollbar { display: none; }
+    .artist-chip {
+        flex-shrink: 0;
+        min-height: 44px;
+        padding: 0 14px;
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    /* Transport */
+    .tp-play { width: 48px; height: 48px; font-size: 16px; }
+    .tp-btn { min-width: 44px; height: 44px; font-size: 14px; }
+    .tp-progress-wrap { height: 44px; }
+    .tp-progress { height: 44px; }
+    .tp-progress::-webkit-slider-runnable-track { height: 44px; }
+    .tp-progress::-moz-range-track { height: 44px; }
+    /* Re-centre the (bigger) thumb on the 44px track: (44 - 22) / 2. */
+    .tp-progress::-webkit-slider-thumb { width: 18px; height: 18px; margin-top: 11px; }
+    .tp-progress::-moz-range-thumb { width: 18px; height: 18px; }
+    /* Slim sliders get a 44px-tall hit area: the input itself is
+       transparent and the 4px track is drawn by the pseudo-elements. */
+    input[type="range"]:not(.tp-progress) { height: 44px; background: transparent; }
+    input[type="range"]:not(.tp-progress)::-webkit-slider-runnable-track {
+        height: 4px;
+        background: #2a2e36;
+        border-radius: 2px;
+    }
+    input[type="range"]:not(.tp-progress)::-moz-range-track {
+        height: 4px;
+        background: #2a2e36;
+        border-radius: 2px;
+    }
+    input[type="range"]:not(.tp-progress)::-webkit-slider-thumb { width: 20px; height: 20px; margin-top: -8px; }
+    input[type="range"]:not(.tp-progress)::-moz-range-thumb { width: 20px; height: 20px; }
+    .tp-time { font-size: 12px; }
+
+    /* Mixer */
+    .mixer-row { grid-template-columns: 44px 1fr 44px 44px; gap: 6px 8px; }
+    .mixer-row button { height: 44px; font-size: 13px; }
+    .mx-name { font-size: 14px; }
+
+    /* No-score state */
+    #btn-attach-score { min-height: 48px; padding: 0 22px; font-size: 15px; }
+
+    /* Add Song dashboard */
+    .close-btn { width: 44px; height: 44px; margin: -8px -10px 0 0; font-size: 28px; flex-shrink: 0; }
+    .form-row input, .form-row select, .form-row textarea { min-height: 44px; font-size: 16px; }
+    .form-row textarea, #new-tab-text, #new-alphatex { font-size: 16px; }
+    .form-row label { font-size: 13px; }
+    .knob-control input[type="range"] { margin: -8px 0; }
+    .pedal-card input, .pedal-card select { min-height: 44px; font-size: 16px; }
+    .pedal-card-head { flex-wrap: wrap; }
+    .pedal-card .pedal-model { flex: 1 1 160px; }
+    .pedal-card .pedal-type { flex: 1 1 120px; width: auto; }
+    .icon-btn { width: 44px; height: 44px; font-size: 16px; }
+    .pedal-card-actions { gap: 6px; }
+    .pedal-knobs { gap: 8px; }
+    .pedal-knob-row { flex: 1 1 100%; min-width: 0; gap: 6px; }
+    .pedal-knob-row .pk-name { flex: 3 1 0; width: auto; min-width: 0; }
+    .pedal-knob-row .pk-value { flex: 2 1 0; width: auto; min-width: 0; }
+    .pedal-knob-row .icon-btn { flex: 0 0 44px; }
+    .pedal-picker input { min-width: 0; }
+    #btn-add-custom-pedal { white-space: nowrap; flex-shrink: 0; }
+    .knob-control label { font-size: 12px; }
+    .pedal-picker input { min-height: 44px; font-size: 16px; }
+    .pedal-picker button, #btn-add-custom-pedal { min-height: 44px; }
+    .pedal-suggestion { min-height: 44px; }
+    .ps-name { font-size: 14px; }
+    .ps-type { font-size: 11px; }
+    .sm-btn { min-height: 44px; font-size: 13px; }
+    .modal-footer button { min-height: 44px; white-space: nowrap; font-size: 14px; }
+}
+
+/* ==================================================================
+   Phone-only layout refinements
+   ================================================================== */
+@media (max-width: 900px), (max-height: 500px) {
+    /* Rig inspector fold. */
+    .rig-toggle {
+        display: inline-flex;
+        align-items: center;
+        min-height: 44px;
+        padding: 0 14px;
+        background: transparent;
+        border: 1px solid var(--border-strong);
+        border-radius: 20px;
+        color: var(--text-dim);
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+    /* Pinned to the panel's top-right corner so it never takes a row. */
+    .meta-panel { position: relative; }
+    .rig-toggle { position: absolute; top: 6px; right: calc(8px + var(--safe-r)); }
+    .meta-title-group { padding-right: 84px; }
+    .meta-panel.rig-collapsed .rig-inspector,
+    .meta-panel.rig-collapsed .rig-notes { display: none; }
+    .meta-panel.rig-collapsed .meta-title-group { margin-bottom: 0; }
+    .meta-panel { padding-left: calc(14px + var(--safe-l)); padding-right: calc(14px + var(--safe-r)); }
+
+    /* Wider mixer drawer so a track name fits next to three 44px buttons. */
+    .mixer-panel { width: min(320px, 88vw); }
+
+    /* A rig-only entry shows the full rig plus the upload prompt, which can
+       be taller than the screen: let the workspace scroll instead of hiding
+       the button behind the transport bar. */
+    .workspace { overflow-y: auto; }
+    .tab-viewport { min-height: 160px; }
+    #no-score-state { flex: 1 0 auto; padding: 20px 16px 24px; text-align: center; }
+    .empty-state p { max-width: 46ch; line-height: 1.5; }
+
+    /* The Add Song dashboard goes full screen. */
+    .modal-overlay { align-items: stretch; }
+    .modal-window,
+    .modal-window.wide {
+        width: 100%;
+        max-width: none;
+        max-height: none;
+        height: 100%;
+        border: none;
+        border-radius: 0;
+        padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l);
+    }
+    .modal-body { padding: 16px; -webkit-overflow-scrolling: touch; }
+    .modal-footer { padding: 10px 16px; gap: 8px; }
+    .modal-footer button { flex: 1; padding: 0 10px; }
+    .pedal-suggestions { right: 0; }
+    .format-switch { flex-wrap: wrap; }
+    .format-option { flex: 1 1 140px; }
+}
+
+/* Landscape phones: vertical space is the scarce resource. */
+@media (max-height: 500px) {
+    :root { --topbar-h: 52px; --transport-h: 56px; }
+    .brand .tagline { display: none; }
+    .tp-play { width: 44px; height: 44px; }
+
+    /* Song drawer: drop the heading, put search and chips closer together. */
+    .sidebar-header { padding: 8px 15px; }
+    .sidebar-header h3 { display: none; }
+    .artist-filters { margin-top: 6px; }
+    .song-list li { padding-top: 7px; padding-bottom: 7px; }
+    .song-list .s-tuning { display: none; }
+    .meta-panel { padding-top: 6px; padding-bottom: 6px; }
+    .meta-title-group { margin-bottom: 6px; }
+    .meta-title-group h1 { font-size: 15px; }
+
+    .modal-header { padding: 8px 16px; align-items: center; }
+    .modal-header h2 { font-size: 15px; }
+    .modal-sub { display: none; }
+    .close-btn { margin: 0 -10px 0 0; }
+    .step-item { padding: 0 14px; min-height: 44px; }
+    .modal-body { padding: 12px 16px; }
+    .modal-footer { padding: 6px 16px; justify-content: flex-end; }
+    .modal-footer button { flex: 0 1 150px; }
+}
+

@@ -155,6 +155,11 @@ export class SongLibrary {
     els.viewport.classList.toggle('hidden', !playable);
     els.noScoreState.classList.toggle('hidden', playable);
 
+    // On phones the rig inspector starts folded away for a playable song so
+    // the score gets the screen; a rig-only entry has nothing else to show.
+    // (The fold only has an effect inside the phone breakpoint in style.css.)
+    setRigCollapsed(els.metaPanel, playable);
+
     els.title.textContent = song.title;
     els.artist.textContent = song.artist;
     els.status.textContent = (song.status || 'approved').replace('-', ' ').toUpperCase();
@@ -208,6 +213,16 @@ export class SongLibrary {
     } else {
       els.notes.classList.add('hidden');
     }
+  }
+}
+
+/** Folds or unfolds the rig inspector and keeps its toggle button in sync. */
+export function setRigCollapsed(metaPanel, collapsed) {
+  metaPanel.classList.toggle('rig-collapsed', collapsed);
+  const toggle = metaPanel.querySelector('#btn-toggle-rig');
+  if (toggle) {
+    toggle.setAttribute('aria-expanded', String(!collapsed));
+    toggle.textContent = collapsed ? 'Rig ▾' : 'Rig ▴';
   }
 }
 
