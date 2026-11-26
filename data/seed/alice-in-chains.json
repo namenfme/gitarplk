@@ -475,5 +475,1175 @@
     "source": {
       "format": "none"
     }
+  },
+  {
+    "title": "We Die Young",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "We Die Young",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Sea of Sorrow",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Sea of Sorrow",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Bleed the Freak",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Bleed the Freak",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "I Can't Remember",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "I Can't Remember",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Love, Hate, Love",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Love, Hate, Love",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "It Ain't Like That",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "It Ain't Like That",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Sunshine",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Sunshine",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Put You Down",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Put You Down",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Confusion",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Confusion",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "I Know Somethin (Bout You)",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "I Know Somethin (Bout You)",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Real Thing",
+    "artist": "Alice in Chains",
+    "album": "Facelift",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Real Thing",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (maple neck, ebony board, Kahler trem, Seymour",
+      "amp": {
+        "model": "Bogner-modified Marshall JCM800 4010 50W combo (\"the Snorkler\")",
+        "settings": {
+          "Gain": 8,
+          "Bass": 5,
+          "Mid": 6,
+          "Treble": 7,
+          "Presence": 6,
+          "Master": 4
+        }
+      },
+      "cab": "Snorkler head into a 4x12 with '70s Greenbacks, front and rear mics blended",
+      "pedals": [
+        {
+          "model": "Dunlop Heil Talk Box",
+          "type": "Utility",
+          "settings": {
+            "Placement": "Between amp output and speaker cab",
+            "Tube position": "Taped to mic stand, in mouth",
+            "Vowel shapes": "Wide 'ah'-to-'ooh' mouth movement",
+            "Mic": "Vocal mic in front of tube, own channel"
+          }
+        },
+        {
+          "model": "Dunlop Cry Baby GCB-95 (tech-modded; a Hendrix JH-1 is also cited for this era)",
+          "type": "Wah",
+          "settings": {
+            "Use": "Solo only, not the talk box intro",
+            "Sweep": "Parked slightly forward for midrange"
+          }
+        },
+        {
+          "model": "BK Butler Tube Driver",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "5",
+            "Tube Drive": "6",
+            "Level": "6",
+            "Hi": "6",
+            "Lo": "5"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Man in the Box\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Man in the Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Dam That River",
+    "artist": "Alice in Chains",
+    "album": "Dirt",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Dam That River",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (Seymour Duncan JB bridge humbucker)",
+      "amp": {
+        "model": "Bogner Fish preamp into VHT power amp (low layer of the three-amp Dirt split)",
+        "settings": {
+          "Gain": 7,
+          "Bass": 6,
+          "Mid": 6,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "Marshall 1960B 4x12 with 25W Celestion Greenbacks",
+      "pedals": [
+        {
+          "model": "Rockman X100 headphone amp (direct top-end layer)",
+          "type": "Utility",
+          "settings": {
+            "Mode": "Distorted",
+            "Role": "High-frequency doubling layer",
+            "Blend": "Subtle"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Would?\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Would?\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Rain When I Die",
+    "artist": "Alice in Chains",
+    "album": "Dirt",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Rain When I Die",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (Seymour Duncan JB bridge humbucker)",
+      "amp": {
+        "model": "Bogner Fish preamp into VHT power amp (low layer of the three-amp Dirt split)",
+        "settings": {
+          "Gain": 7,
+          "Bass": 6,
+          "Mid": 6,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "Marshall 1960B 4x12 with 25W Celestion Greenbacks",
+      "pedals": [
+        {
+          "model": "Rockman X100 headphone amp (direct top-end layer)",
+          "type": "Utility",
+          "settings": {
+            "Mode": "Distorted",
+            "Role": "High-frequency doubling layer",
+            "Blend": "Subtle"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Would?\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Would?\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Sickman",
+    "artist": "Alice in Chains",
+    "album": "Dirt",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Sickman",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (Seymour Duncan JB bridge humbucker)",
+      "amp": {
+        "model": "Bogner Fish preamp into VHT power amp (low layer of the three-amp Dirt split)",
+        "settings": {
+          "Gain": 7,
+          "Bass": 6,
+          "Mid": 6,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "Marshall 1960B 4x12 with 25W Celestion Greenbacks",
+      "pedals": [
+        {
+          "model": "Rockman X100 headphone amp (direct top-end layer)",
+          "type": "Utility",
+          "settings": {
+            "Mode": "Distorted",
+            "Role": "High-frequency doubling layer",
+            "Blend": "Subtle"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Would?\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Would?\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Junkhead",
+    "artist": "Alice in Chains",
+    "album": "Dirt",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Junkhead",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (Seymour Duncan JB bridge humbucker)",
+      "amp": {
+        "model": "Bogner Fish preamp into VHT power amp (low layer of the three-amp Dirt split)",
+        "settings": {
+          "Gain": 7,
+          "Bass": 6,
+          "Mid": 6,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "Marshall 1960B 4x12 with 25W Celestion Greenbacks",
+      "pedals": [
+        {
+          "model": "Rockman X100 headphone amp (direct top-end layer)",
+          "type": "Utility",
+          "settings": {
+            "Mode": "Distorted",
+            "Role": "High-frequency doubling layer",
+            "Blend": "Subtle"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Would?\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Would?\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Dirt",
+    "artist": "Alice in Chains",
+    "album": "Dirt",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Dirt",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (Seymour Duncan JB bridge humbucker)",
+      "amp": {
+        "model": "Bogner Fish preamp into VHT power amp (low layer of the three-amp Dirt split)",
+        "settings": {
+          "Gain": 7,
+          "Bass": 6,
+          "Mid": 6,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "Marshall 1960B 4x12 with 25W Celestion Greenbacks",
+      "pedals": [
+        {
+          "model": "Rockman X100 headphone amp (direct top-end layer)",
+          "type": "Utility",
+          "settings": {
+            "Mode": "Distorted",
+            "Role": "High-frequency doubling layer",
+            "Blend": "Subtle"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Would?\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Would?\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "God Smack",
+    "artist": "Alice in Chains",
+    "album": "Dirt",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "God Smack",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (Seymour Duncan JB bridge humbucker)",
+      "amp": {
+        "model": "Bogner Fish preamp into VHT power amp (low layer of the three-amp Dirt split)",
+        "settings": {
+          "Gain": 7,
+          "Bass": 6,
+          "Mid": 6,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "Marshall 1960B 4x12 with 25W Celestion Greenbacks",
+      "pedals": [
+        {
+          "model": "Rockman X100 headphone amp (direct top-end layer)",
+          "type": "Utility",
+          "settings": {
+            "Mode": "Distorted",
+            "Role": "High-frequency doubling layer",
+            "Blend": "Subtle"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Would?\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Would?\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Hate to Feel",
+    "artist": "Alice in Chains",
+    "album": "Dirt",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Hate to Feel",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (Seymour Duncan JB bridge humbucker)",
+      "amp": {
+        "model": "Bogner Fish preamp into VHT power amp (low layer of the three-amp Dirt split)",
+        "settings": {
+          "Gain": 7,
+          "Bass": 6,
+          "Mid": 6,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "Marshall 1960B 4x12 with 25W Celestion Greenbacks",
+      "pedals": [
+        {
+          "model": "Rockman X100 headphone amp (direct top-end layer)",
+          "type": "Utility",
+          "settings": {
+            "Mode": "Distorted",
+            "Role": "High-frequency doubling layer",
+            "Blend": "Subtle"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Would?\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Would?\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Angry Chair",
+    "artist": "Alice in Chains",
+    "album": "Dirt",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Angry Chair",
+      "guitar": "1984 G&L Rampage \"Blue Dress\" (Seymour Duncan JB bridge humbucker)",
+      "amp": {
+        "model": "Bogner Fish preamp into VHT power amp (low layer of the three-amp Dirt split)",
+        "settings": {
+          "Gain": 7,
+          "Bass": 6,
+          "Mid": 6,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "Marshall 1960B 4x12 with 25W Celestion Greenbacks",
+      "pedals": [
+        {
+          "model": "Rockman X100 headphone amp (direct top-end layer)",
+          "type": "Utility",
+          "settings": {
+            "Mode": "Distorted",
+            "Role": "High-frequency doubling layer",
+            "Blend": "Subtle"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Would?\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Would?\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
   }
 ]

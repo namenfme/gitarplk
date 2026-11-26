@@ -441,5 +441,1111 @@
     "source": {
       "format": "none"
     }
+  },
+  {
+    "title": "Breed",
+    "artist": "Nirvana",
+    "album": "Nevermind",
+    "year": 1991,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Breed",
+      "guitar": "1969 Fender Competition Mustang, stock single-coils (humbucker mod came later)",
+      "amp": {
+        "model": "Fender Bassman (rented, modified); Mesa/Boogie Studio Preamp + Crown live",
+        "settings": {
+          "Gain": 3,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 6,
+          "Presence": 4,
+          "Master": 7
+        }
+      },
+      "cab": "Marshall 1960A 4x12 with Celestions (live rig); studio amp cab close-miked at",
+      "pedals": [
+        {
+          "model": "Boss DS-1 Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Tone": "10 o'clock",
+            "Distortion": "4",
+            "Level": "10 (maxed)"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Clone",
+          "type": "Chorus",
+          "settings": {
+            "Rate": "9 o'clock (slow)",
+            "Depth switch": "Up (deep)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Smells Like Teen Spirit\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Smells Like Teen Spirit\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Polly",
+    "artist": "Nirvana",
+    "album": "Nevermind",
+    "year": 1991,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Polly",
+      "guitar": "1969 Fender Competition Mustang, stock single-coils (humbucker mod came later)",
+      "amp": {
+        "model": "Fender Bassman (rented, modified); Mesa/Boogie Studio Preamp + Crown live",
+        "settings": {
+          "Gain": 3,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 6,
+          "Presence": 4,
+          "Master": 7
+        }
+      },
+      "cab": "Marshall 1960A 4x12 with Celestions (live rig); studio amp cab close-miked at",
+      "pedals": [
+        {
+          "model": "Boss DS-1 Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Tone": "10 o'clock",
+            "Distortion": "4",
+            "Level": "10 (maxed)"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Clone",
+          "type": "Chorus",
+          "settings": {
+            "Rate": "9 o'clock (slow)",
+            "Depth switch": "Up (deep)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Smells Like Teen Spirit\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Smells Like Teen Spirit\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Territorial Pissings",
+    "artist": "Nirvana",
+    "album": "Nevermind",
+    "year": 1991,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Territorial Pissings",
+      "guitar": "1969 Fender Competition Mustang, stock single-coils (humbucker mod came later)",
+      "amp": {
+        "model": "Fender Bassman (rented, modified); Mesa/Boogie Studio Preamp + Crown live",
+        "settings": {
+          "Gain": 3,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 6,
+          "Presence": 4,
+          "Master": 7
+        }
+      },
+      "cab": "Marshall 1960A 4x12 with Celestions (live rig); studio amp cab close-miked at",
+      "pedals": [
+        {
+          "model": "Boss DS-1 Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Tone": "10 o'clock",
+            "Distortion": "4",
+            "Level": "10 (maxed)"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Clone",
+          "type": "Chorus",
+          "settings": {
+            "Rate": "9 o'clock (slow)",
+            "Depth switch": "Up (deep)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Smells Like Teen Spirit\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Smells Like Teen Spirit\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Drain You",
+    "artist": "Nirvana",
+    "album": "Nevermind",
+    "year": 1991,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Drain You",
+      "guitar": "1969 Fender Competition Mustang, stock single-coils (humbucker mod came later)",
+      "amp": {
+        "model": "Fender Bassman (rented, modified); Mesa/Boogie Studio Preamp + Crown live",
+        "settings": {
+          "Gain": 3,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 6,
+          "Presence": 4,
+          "Master": 7
+        }
+      },
+      "cab": "Marshall 1960A 4x12 with Celestions (live rig); studio amp cab close-miked at",
+      "pedals": [
+        {
+          "model": "Boss DS-1 Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Tone": "10 o'clock",
+            "Distortion": "4",
+            "Level": "10 (maxed)"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Clone",
+          "type": "Chorus",
+          "settings": {
+            "Rate": "9 o'clock (slow)",
+            "Depth switch": "Up (deep)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Smells Like Teen Spirit\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Smells Like Teen Spirit\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Lounge Act",
+    "artist": "Nirvana",
+    "album": "Nevermind",
+    "year": 1991,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Lounge Act",
+      "guitar": "1969 Fender Competition Mustang, stock single-coils (humbucker mod came later)",
+      "amp": {
+        "model": "Fender Bassman (rented, modified); Mesa/Boogie Studio Preamp + Crown live",
+        "settings": {
+          "Gain": 3,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 6,
+          "Presence": 4,
+          "Master": 7
+        }
+      },
+      "cab": "Marshall 1960A 4x12 with Celestions (live rig); studio amp cab close-miked at",
+      "pedals": [
+        {
+          "model": "Boss DS-1 Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Tone": "10 o'clock",
+            "Distortion": "4",
+            "Level": "10 (maxed)"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Clone",
+          "type": "Chorus",
+          "settings": {
+            "Rate": "9 o'clock (slow)",
+            "Depth switch": "Up (deep)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Smells Like Teen Spirit\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Smells Like Teen Spirit\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Stay Away",
+    "artist": "Nirvana",
+    "album": "Nevermind",
+    "year": 1991,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Stay Away",
+      "guitar": "1969 Fender Competition Mustang, stock single-coils (humbucker mod came later)",
+      "amp": {
+        "model": "Fender Bassman (rented, modified); Mesa/Boogie Studio Preamp + Crown live",
+        "settings": {
+          "Gain": 3,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 6,
+          "Presence": 4,
+          "Master": 7
+        }
+      },
+      "cab": "Marshall 1960A 4x12 with Celestions (live rig); studio amp cab close-miked at",
+      "pedals": [
+        {
+          "model": "Boss DS-1 Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Tone": "10 o'clock",
+            "Distortion": "4",
+            "Level": "10 (maxed)"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Clone",
+          "type": "Chorus",
+          "settings": {
+            "Rate": "9 o'clock (slow)",
+            "Depth switch": "Up (deep)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Smells Like Teen Spirit\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Smells Like Teen Spirit\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "On a Plain",
+    "artist": "Nirvana",
+    "album": "Nevermind",
+    "year": 1991,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Eb Standard (Eb Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Eb2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "On a Plain",
+      "guitar": "1969 Fender Competition Mustang, stock single-coils (humbucker mod came later)",
+      "amp": {
+        "model": "Fender Bassman (rented, modified); Mesa/Boogie Studio Preamp + Crown live",
+        "settings": {
+          "Gain": 3,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 6,
+          "Presence": 4,
+          "Master": 7
+        }
+      },
+      "cab": "Marshall 1960A 4x12 with Celestions (live rig); studio amp cab close-miked at",
+      "pedals": [
+        {
+          "model": "Boss DS-1 Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Tone": "10 o'clock",
+            "Distortion": "4",
+            "Level": "10 (maxed)"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Clone",
+          "type": "Chorus",
+          "settings": {
+            "Rate": "9 o'clock (slow)",
+            "Depth switch": "Up (deep)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Smells Like Teen Spirit\" on the same album — not verified for this track. Tuning (Eb Standard (Eb Ab Db Gb Bb Eb)) also taken from \"Smells Like Teen Spirit\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Serve the Servants",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Serve the Servants",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Scentless Apprentice",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Scentless Apprentice",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Rape Me",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Rape Me",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Frances Farmer Will Have Her Revenge on Seattle",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Frances Farmer Will Have Her Revenge on Seattle",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Dumb",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Dumb",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Very Ape",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Very Ape",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Milk It",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Milk It",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Pennyroyal Tea",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Pennyroyal Tea",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Radio Friendly Unit Shifter",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Radio Friendly Unit Shifter",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Tourette's",
+    "artist": "Nirvana",
+    "album": "In Utero",
+    "year": 1993,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Drop Db / Drop C# (Db Ab Db Gb Bb Eb)",
+    "tuningPitches": [
+      "Eb4",
+      "Bb3",
+      "Gb3",
+      "Db3",
+      "Ab2",
+      "Db2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Tourette's",
+      "guitar": "1970s Univox Hi-Flier (Phase 2); 1969 Fender Competition Mustang also used on",
+      "amp": {
+        "model": "1970s Fender Quad Reverb, deliberately left broken (one power tube, one blown",
+        "settings": {
+          "Gain": 4,
+          "Bass": 4,
+          "Mid": 8,
+          "Treble": 5,
+          "Presence": 5,
+          "Master": 6
+        }
+      },
+      "cab": "The Quad Reverb's own internal 4x12 with Utah speakers — no external cab",
+      "pedals": [
+        {
+          "model": "Tech 21 SansAmp (original Courtney Love unit)",
+          "type": "Distortion",
+          "settings": {
+            "Drive": "7",
+            "Level": "6",
+            "Character": "Mid-forward preset, high-end rolled off"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Poly Chorus",
+          "type": "Modulation",
+          "settings": {
+            "Feedback": "4 (solo) / 4 (chorus section)",
+            "Rate": "10 (solo) / 4 (chorus section)",
+            "Width": "2 (solo) / 10 (chorus section)",
+            "Tune": "10 (solo) / 2 (chorus section)"
+          }
+        },
+        {
+          "model": "Boss DS-2 Turbo Distortion",
+          "type": "Distortion",
+          "settings": {
+            "Level": "10 (maxed)",
+            "Tone": "4-6",
+            "Dist": "10 (maxed)",
+            "Mode": "I (non-turbo)"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Heart-Shaped Box\" on the same album — not verified for this track. Tuning (Drop Db / Drop C# (Db Ab Db Gb Bb Eb)) also taken from \"Heart-Shaped Box\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
   }
 ]

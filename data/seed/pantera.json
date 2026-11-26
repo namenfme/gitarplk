@@ -683,5 +683,1647 @@
     "source": {
       "format": "none"
     }
+  },
+  {
+    "title": "Primal Concrete Sledge",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Primal Concrete Sledge",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Psycho Holiday",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Psycho Holiday",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Heresy",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Heresy",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Domination",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Domination",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Shattered",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Shattered",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Clash with Reality",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Clash with Reality",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Medicine Man",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Medicine Man",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Message in Blood",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Message in Blood",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "The Sleep",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "The Sleep",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "The Art of Shredding",
+    "artist": "Pantera",
+    "album": "Cowboys from Hell",
+    "year": 1990,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "The Art of Shredding",
+      "guitar": "Dean ML \"Dean From Hell\" (1981, Bill Lawrence L-500XL bridge, Floyd Rose)",
+      "amp": {
+        "model": "Randall RG100ES (120W solid-state, carpeted head)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 4,
+          "Treble": 5,
+          "Presence": 7,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB 4x12 with Jaguar 60s; 412CB with Celestions for cleans",
+      "pedals": [
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed - the peak of the curve)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Furman PQ-3 / PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (driven hard to push the amp's front",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7 (medium-wide)",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8 (narrow)",
+            "High Freq": "just under 4 kHz",
+            "High Bandwidth": "~7"
+          }
+        },
+        {
+          "model": "Rocktron Guitar Silencer / Hush 2-B",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~11 o'clock",
+            "Placement": "last in the chain, in front of the amp"
+          }
+        },
+        {
+          "model": "MXR MX-126 Flanger/Doubler (rack)",
+          "type": "Modulation",
+          "settings": {
+            "Mode": "Flange",
+            "Width": "5",
+            "Speed": "2 (slow)",
+            "Regeneration": "4",
+            "Manual": "5",
+            "Mix": "low - thickening, not swooshing"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby",
+          "type": "Wah",
+          "settings": {
+            "Q": "5-6",
+            "Range": "mid sweep",
+            "Boost": "unity"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Cowboys from Hell\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Cowboys from Hell\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "A New Level",
+    "artist": "Pantera",
+    "album": "Vulgar Display of Power",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "A New Level",
+      "guitar": "Dean ML (blue 1981 \"Dean From Hell\" - his standard-tuning guitar, Bill Lawrence",
+      "amp": {
+        "model": "Randall Century 200 II (125W solid-state)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 3,
+          "Treble": 5,
+          "Presence": 8,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB straight 4x12, 80-watt Jaguar speakers",
+      "pedals": [
+        {
+          "model": "Furman PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (hot, used as a boost)",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8",
+            "High Freq": "just under 4 kHz"
+          }
+        },
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Rocktron Hush 2-B / Guitar Silencer",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~12 o'clock (tight, for the staccato",
+            "Mode": "Reduction"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby (leads only)",
+          "type": "Wah",
+          "settings": {
+            "Q": "6",
+            "Range": "mid-to-upper sweep",
+            "Use": "lead sections only"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Mouth for War\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Mouth for War\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Fucking Hostile",
+    "artist": "Pantera",
+    "album": "Vulgar Display of Power",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Fucking Hostile",
+      "guitar": "Dean ML (blue 1981 \"Dean From Hell\" - his standard-tuning guitar, Bill Lawrence",
+      "amp": {
+        "model": "Randall Century 200 II (125W solid-state)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 3,
+          "Treble": 5,
+          "Presence": 8,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB straight 4x12, 80-watt Jaguar speakers",
+      "pedals": [
+        {
+          "model": "Furman PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (hot, used as a boost)",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8",
+            "High Freq": "just under 4 kHz"
+          }
+        },
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Rocktron Hush 2-B / Guitar Silencer",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~12 o'clock (tight, for the staccato",
+            "Mode": "Reduction"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby (leads only)",
+          "type": "Wah",
+          "settings": {
+            "Q": "6",
+            "Range": "mid-to-upper sweep",
+            "Use": "lead sections only"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Mouth for War\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Mouth for War\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Rise",
+    "artist": "Pantera",
+    "album": "Vulgar Display of Power",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Rise",
+      "guitar": "Dean ML (blue 1981 \"Dean From Hell\" - his standard-tuning guitar, Bill Lawrence",
+      "amp": {
+        "model": "Randall Century 200 II (125W solid-state)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 3,
+          "Treble": 5,
+          "Presence": 8,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB straight 4x12, 80-watt Jaguar speakers",
+      "pedals": [
+        {
+          "model": "Furman PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (hot, used as a boost)",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8",
+            "High Freq": "just under 4 kHz"
+          }
+        },
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Rocktron Hush 2-B / Guitar Silencer",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~12 o'clock (tight, for the staccato",
+            "Mode": "Reduction"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby (leads only)",
+          "type": "Wah",
+          "settings": {
+            "Q": "6",
+            "Range": "mid-to-upper sweep",
+            "Use": "lead sections only"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Mouth for War\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Mouth for War\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "No Good (Attack the Radical)",
+    "artist": "Pantera",
+    "album": "Vulgar Display of Power",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "No Good (Attack the Radical)",
+      "guitar": "Dean ML (blue 1981 \"Dean From Hell\" - his standard-tuning guitar, Bill Lawrence",
+      "amp": {
+        "model": "Randall Century 200 II (125W solid-state)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 3,
+          "Treble": 5,
+          "Presence": 8,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB straight 4x12, 80-watt Jaguar speakers",
+      "pedals": [
+        {
+          "model": "Furman PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (hot, used as a boost)",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8",
+            "High Freq": "just under 4 kHz"
+          }
+        },
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Rocktron Hush 2-B / Guitar Silencer",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~12 o'clock (tight, for the staccato",
+            "Mode": "Reduction"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby (leads only)",
+          "type": "Wah",
+          "settings": {
+            "Q": "6",
+            "Range": "mid-to-upper sweep",
+            "Use": "lead sections only"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Mouth for War\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Mouth for War\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Live in a Hole",
+    "artist": "Pantera",
+    "album": "Vulgar Display of Power",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Live in a Hole",
+      "guitar": "Dean ML (blue 1981 \"Dean From Hell\" - his standard-tuning guitar, Bill Lawrence",
+      "amp": {
+        "model": "Randall Century 200 II (125W solid-state)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 3,
+          "Treble": 5,
+          "Presence": 8,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB straight 4x12, 80-watt Jaguar speakers",
+      "pedals": [
+        {
+          "model": "Furman PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (hot, used as a boost)",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8",
+            "High Freq": "just under 4 kHz"
+          }
+        },
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Rocktron Hush 2-B / Guitar Silencer",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~12 o'clock (tight, for the staccato",
+            "Mode": "Reduction"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby (leads only)",
+          "type": "Wah",
+          "settings": {
+            "Q": "6",
+            "Range": "mid-to-upper sweep",
+            "Use": "lead sections only"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Mouth for War\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Mouth for War\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Regular People (Conceit)",
+    "artist": "Pantera",
+    "album": "Vulgar Display of Power",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Regular People (Conceit)",
+      "guitar": "Dean ML (blue 1981 \"Dean From Hell\" - his standard-tuning guitar, Bill Lawrence",
+      "amp": {
+        "model": "Randall Century 200 II (125W solid-state)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 3,
+          "Treble": 5,
+          "Presence": 8,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB straight 4x12, 80-watt Jaguar speakers",
+      "pedals": [
+        {
+          "model": "Furman PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (hot, used as a boost)",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8",
+            "High Freq": "just under 4 kHz"
+          }
+        },
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Rocktron Hush 2-B / Guitar Silencer",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~12 o'clock (tight, for the staccato",
+            "Mode": "Reduction"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby (leads only)",
+          "type": "Wah",
+          "settings": {
+            "Q": "6",
+            "Range": "mid-to-upper sweep",
+            "Use": "lead sections only"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Mouth for War\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Mouth for War\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "By Demons Be Driven",
+    "artist": "Pantera",
+    "album": "Vulgar Display of Power",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "By Demons Be Driven",
+      "guitar": "Dean ML (blue 1981 \"Dean From Hell\" - his standard-tuning guitar, Bill Lawrence",
+      "amp": {
+        "model": "Randall Century 200 II (125W solid-state)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 3,
+          "Treble": 5,
+          "Presence": 8,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB straight 4x12, 80-watt Jaguar speakers",
+      "pedals": [
+        {
+          "model": "Furman PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (hot, used as a boost)",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8",
+            "High Freq": "just under 4 kHz"
+          }
+        },
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Rocktron Hush 2-B / Guitar Silencer",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~12 o'clock (tight, for the staccato",
+            "Mode": "Reduction"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby (leads only)",
+          "type": "Wah",
+          "settings": {
+            "Q": "6",
+            "Range": "mid-to-upper sweep",
+            "Use": "lead sections only"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Mouth for War\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Mouth for War\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Hollow",
+    "artist": "Pantera",
+    "album": "Vulgar Display of Power",
+    "year": 1992,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Hollow",
+      "guitar": "Dean ML (blue 1981 \"Dean From Hell\" - his standard-tuning guitar, Bill Lawrence",
+      "amp": {
+        "model": "Randall Century 200 II (125W solid-state)",
+        "settings": {
+          "Gain": 10,
+          "Bass": 8,
+          "Mid": 3,
+          "Treble": 5,
+          "Presence": 8,
+          "Master": 7
+        }
+      },
+      "cab": "Randall 412JB straight 4x12, 80-watt Jaguar speakers",
+      "pedals": [
+        {
+          "model": "Furman PQ-4 Parametric EQ",
+          "type": "EQ",
+          "settings": {
+            "Input Level": "9 (hot, used as a boost)",
+            "Low Freq": "~150 Hz",
+            "Low Boost": "+9",
+            "Low Bandwidth": "~7",
+            "Mid Freq": "~900 Hz",
+            "Mid Boost": "+12",
+            "Mid Bandwidth": "~8",
+            "High Freq": "just under 4 kHz"
+          }
+        },
+        {
+          "model": "MXR MX-109 Six-Band Graphic EQ (blue)",
+          "type": "EQ",
+          "settings": {
+            "100 Hz": "+9 dB",
+            "200 Hz": "+10 dB",
+            "400 Hz": "+8 dB",
+            "800 Hz": "+18 dB (maxed)",
+            "1.6 kHz": "+13 dB",
+            "3.2 kHz": "+16 dB"
+          }
+        },
+        {
+          "model": "Rocktron Hush 2-B / Guitar Silencer",
+          "type": "Utility",
+          "settings": {
+            "Threshold": "~12 o'clock (tight, for the staccato",
+            "Mode": "Reduction"
+          }
+        },
+        {
+          "model": "Dunlop GCB-95 Cry Baby (leads only)",
+          "type": "Wah",
+          "settings": {
+            "Q": "6",
+            "Range": "mid-to-upper sweep",
+            "Use": "lead sections only"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Mouth for War\" on the same album — not verified for this track. Tuning (E Standard (E A D G B E)) also taken from \"Mouth for War\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
   }
 ]

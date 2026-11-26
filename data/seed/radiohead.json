@@ -552,5 +552,1478 @@
     "source": {
       "format": "none"
     }
+  },
+  {
+    "title": "Planet Telex",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Planet Telex",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "The Bends",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "The Bends",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "High and Dry",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "High and Dry",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Fake Plastic Trees",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Fake Plastic Trees",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Bones",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Bones",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "(Nice Dream)",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "(Nice Dream)",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Bullet Proof..I Wish I Was",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Bullet Proof..I Wish I Was",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Black Star",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Black Star",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Sulk",
+    "artist": "Radiohead",
+    "album": "The Bends",
+    "year": 1995,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Sulk",
+      "guitar": "Fender Telecaster Plus (bridge Lace Sensor Dually for the riff; neck pickup",
+      "amp": {
+        "model": "Fender Eighty-Five (Jonny's dirt amp through The Bends sessions)",
+        "settings": {
+          "Gain": 3,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "8",
+            "Contour": "4",
+            "Bass": "5",
+            "Treble": "7",
+            "Volume": "6"
+          }
+        },
+        {
+          "model": "DigiTech Whammy WH-1",
+          "type": "Pitch",
+          "settings": {
+            "Mode": "Whammy - 2 Octave Up (some sources",
+            "Treadle": "Swept toe-down through the solo",
+            "Blend": "Shifted signal only"
+          }
+        },
+        {
+          "model": "Demeter Tremulator (early TRM-1)",
+          "type": "Modulation",
+          "settings": {
+            "Speed": "6",
+            "Depth": "5"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "3",
+            "Color": "Off"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Just\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Just\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Airbag",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Airbag",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Subterranean Homesick Alien",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Subterranean Homesick Alien",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Exit Music (For a Film)",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Exit Music (For a Film)",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Let Down",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Let Down",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Karma Police",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Karma Police",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Fitter Happier",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Fitter Happier",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". Spoken-word track with no guitar part. [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Electioneering",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Electioneering",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Climbing Up the Walls",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Climbing Up the Walls",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "Lucky",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Lucky",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
+  },
+  {
+    "title": "The Tourist",
+    "artist": "Radiohead",
+    "album": "OK Computer",
+    "year": 1997,
+    "bpm": 120,
+    "status": "needs-score",
+    "difficulty": "Intermediate",
+    "tuning": "Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "The Tourist",
+      "guitar": "Fender Telecaster Plus (Denmark Street, 1992), later fitted with a killswitch",
+      "amp": {
+        "model": "Fender Eighty-Five (outro/high-gain path; a Vox AC30TB covers the quieter",
+        "settings": {
+          "Gain": 4,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Reverb": 2,
+          "Master": 8
+        }
+      },
+      "cab": "Fender Eighty-Five 1x12 combo for the outro; Vox AC30 2x12 with Celestion",
+      "pedals": [
+        {
+          "model": "Marshall ShredMaster",
+          "type": "Distortion",
+          "settings": {
+            "Gain": "9",
+            "Contour": "3",
+            "Bass": "6",
+            "Treble": "7",
+            "Volume": "7"
+          }
+        },
+        {
+          "model": "Electro-Harmonix Small Stone",
+          "type": "Modulation",
+          "settings": {
+            "Rate": "2 - slow sweep",
+            "Color": "Off",
+            "Used on": "Early sections, through the AC30 only"
+          }
+        },
+        {
+          "model": "Mutronics Mutator",
+          "type": "Modulation",
+          "settings": {
+            "Role": "Studio only - the outro solo was",
+            "Filter": "Swept live by hand across both passes",
+            "Reproducibility": "Essentially none - treat as a target"
+          }
+        },
+        {
+          "model": "DOD 440 Envelope Filter",
+          "type": "Modulation",
+          "settings": {
+            "Range": "Nudged with the foot while playing the",
+            "Role": "Jonny's live substitute for the Mutator"
+          }
+        }
+      ],
+      "notes": "Rig copied from \"Paranoid Android\" on the same album — not verified for this track. Tuning (Standard (E A D G B E)) also taken from \"Paranoid Android\". [Sourcing: unverified]"
+    },
+    "source": {
+      "format": "none"
+    }
   }
 ]
