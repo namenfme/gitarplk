@@ -8,6 +8,7 @@
  * the test independent of whatever is in data/songs.json.
  */
 import { chromium } from 'playwright';
+import * as alphaTab from '@coderline/alphatab';
 
 const BASE = 'http://localhost:3000';
 const results = [];
@@ -51,20 +52,47 @@ const created = await fetch(`${BASE}/api/songs`, {
 
 check('fixture song created via API', Boolean(created.id), `id=${created.id}`);
 
-const browser = await chromium.launch();
-const context = await browser.newContext({
-  permissions: [],
-  args: ['--autoplay-policy=no-user-gesture-required'],
-});
-const page = await context.newPage();
+/*
+ * Second fixture: a rig-only (needs-score) entry, used to check that
+ * "Upload a tab for this song" attaches to the existing record rather than
+ * creating a duplicate. Its Guitar Pro file is generated here from the same
+ * hand-written scale, via alphaTab's own GP7 exporter.
+ */
+const RIG_ONLY = {
+  ...FIXTURE,
+  title: `Verify Rig-Only ${Date.now()}`,
+  source: { format: 'none' },
+};
+const rigOnlyCreated = await fetch(`${BASE}/api/songs`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(RIG_ONLY),
+}).then((r) => r.json());
+check('rig-only fixture created via API', rigOnlyCreated.status === 'needs-score', `id=${rigOnlyCreated.id}`);
 
+function makeGpFixture() {
+  const settings = new alphaTab.Settings();
+  const importer = new alphaTab.importer.AlphaTexImporter();
+  importer.initFromString(FIXTURE.source.data, settings);
+  return Buffer.from(new alphaTab.exporter.Gp7Exporter().export(importer.readScore(), settings));
+}
+
+let browser;
 const consoleErrors = [];
-page.on('console', (m) => {
-  if (m.type() === 'error') consoleErrors.push(m.text());
-});
-page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`));
 
 try {
+  browser = await chromium.launch();
+  const context = await browser.newContext({
+    permissions: [],
+    args: ['--autoplay-policy=no-user-gesture-required'],
+  });
+  const page = await context.newPage();
+
+  page.on('console', (m) => {
+    if (m.type() === 'error') consoleErrors.push(m.text());
+  });
+  page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`));
+
   await page.goto(BASE, { waitUntil: 'networkidle' });
 
   // --- 1. AlphaTab global loaded -------------------------------------
@@ -276,15 +304,51 @@ try {
   );
 
   await page.screenshot({ path: 'scripts/screenshot.png', fullPage: false });
+  await page.setViewportSize({ width: 1280, height: 800 });
 
-  // --- 15. No console errors -------------------------------------------
+  // --- 15. Attach a score to an existing rig-only entry ---------------
+  const countBefore = (await fetch(`${BASE}/api/songs`).then((r) => r.json())).length;
+  await page.fill('#song-search', RIG_ONLY.title);
+  await page.waitForTimeout(300);
+  await page.locator('#song-list li').first().click();
+  await page.waitForSelector('#btn-attach-score', { state: 'visible' });
+
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#btn-attach-score').click();
+  await (await chooser).setFiles({
+    name: 'Verify Rig-Only.gp',
+    mimeType: 'application/octet-stream',
+    buffer: makeGpFixture(),
+  });
+
+  await page.waitForFunction(() => document.querySelector('#tp-status').textContent === 'Playing', {
+    timeout: 60000,
+  });
+  check('attached score starts playing', true);
+
+  const after = await fetch(`${BASE}/api/songs`).then((r) => r.json());
+  const attached = after.find((s) => s.id === rigOnlyCreated.id);
+  check('attach does not create a duplicate', after.length === countBefore, `${countBefore} -> ${after.length}`);
+  check(
+    'attach updates the existing record',
+    attached && attached.source.format === 'gp' && attached.source.file && attached.status === 'approved',
+    JSON.stringify(attached && attached.source)
+  );
+  check('no-score state hidden after attach', await page.locator('#no-score-state').isHidden());
+  await page.locator('#tp-stop').click();
+
+  const scoreFile = await fetch(`${BASE}/scores/${attached.source.file}`);
+  check('uploaded score is served back', scoreFile.ok, `/scores/${attached.source.file}`);
+
+  // --- 16. No console errors -------------------------------------------
   const realErrors = consoleErrors.filter((e) => !/favicon/i.test(e));
   check('no console errors', realErrors.length === 0, realErrors.slice(0, 3).join(' | '));
 } finally {
-  await browser.close();
-  // Always clean the fixture up, even if an assertion threw.
-  if (created.id) {
-    await fetch(`${BASE}/api/songs/${created.id}`, { method: 'DELETE' }).catch(() => {});
+  if (browser) await browser.close();
+  // Always clean the fixtures up, even if an assertion threw (or the
+  // browser never launched). DELETE also removes an attached score file.
+  for (const id of [created.id, rigOnlyCreated.id]) {
+    if (id) await fetch(`${BASE}/api/songs/${id}`, { method: 'DELETE' }).catch(() => {});
   }
 }
 

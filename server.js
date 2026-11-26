@@ -342,6 +342,47 @@ app.post('/api/songs', upload.single('score'), (req, res) => {
     }
 });
 
+/** Deletes an uploaded score file; basename() keeps a crafted name inside scoresDir. */
+function removeScoreFile(file) {
+    if (!file) return;
+    fs.rm(path.join(scoresDir, path.basename(file)), { force: true }, () => {});
+}
+
+/**
+ * Attaches (or replaces) the Guitar Pro file of an existing song.
+ *
+ * multipart/form-data with a single `score` file - the same extension and
+ * size limits as a new upload. The song becomes playable and approved; a
+ * previously uploaded file is removed so replacements don't pile up.
+ */
+app.post('/api/songs/:id/score', upload.single('score'), (req, res) => {
+    try {
+        if (!req.file) return res.status(400).json({ error: 'No score file uploaded (field "score")' });
+
+        const songs = readSongs();
+        const song = songs.find((s) => s.id === Number(req.params.id));
+        if (!song) {
+            removeScoreFile(req.file.filename);
+            return res.status(404).json({ error: 'Song not found' });
+        }
+
+        const previous = song.source && song.source.format === 'gp' ? song.source.file : null;
+
+        song.source = { format: 'gp', file: req.file.filename };
+        song.status = 'approved';
+        delete song.tab;
+        writeSongs(songs);
+
+        if (previous && previous !== req.file.filename) removeScoreFile(previous);
+
+        res.json(song);
+    } catch (err) {
+        console.error(err);
+        if (req.file) removeScoreFile(req.file.filename);
+        res.status(500).json({ error: 'Failed to attach score' });
+    }
+});
+
 /** Removes a song and, if it owned an uploaded score, that file too. */
 app.delete('/api/songs/:id', (req, res) => {
     try {
@@ -352,10 +393,8 @@ app.delete('/api/songs/:id', (req, res) => {
         const [removed] = songs.splice(index, 1);
         writeSongs(songs);
 
-        if (removed.source && removed.source.format === 'gp' && removed.source.file) {
-            // basename() guards against a crafted `file` escaping scoresDir.
-            const file = path.join(scoresDir, path.basename(removed.source.file));
-            fs.rm(file, { force: true }, () => {});
+        if (removed.source && removed.source.format === 'gp') {
+            removeScoreFile(removed.source.file);
         }
 
         res.json({ deleted: removed.id });

@@ -62,16 +62,55 @@ document.addEventListener('DOMContentLoaded', async () => {
     },
   });
 
-  const addSong = await new AddSongDashboard({
+  await new AddSongDashboard({
     onSaved: () => library.load(),
     getArtists: () => library.artists(),
   }).init();
 
-  // "Upload a tab for this song" on a rig-only entry opens the form with the
-  // artist and title already filled in.
-  document.getElementById('btn-attach-score').addEventListener('click', () => {
+  // "Upload a tab for this song" on a rig-only entry attaches a Guitar Pro
+  // file to *this* record (POST /api/songs/:id/score) instead of creating a
+  // second song, then loads it and starts playback.
+  const attachBtn = document.getElementById('btn-attach-score');
+  const attachInput = document.getElementById('attach-score-file');
+  const attachError = document.getElementById('attach-score-error');
+
+  attachBtn.addEventListener('click', () => {
+    if (!library.currentSong) return;
+    attachError.classList.add('hidden');
+    attachInput.value = '';
+    attachInput.click();
+  });
+
+  attachInput.addEventListener('change', async () => {
     const song = library.currentSong;
-    addSong.open(song ? { artist: song.artist, title: song.title } : {});
+    const file = attachInput.files && attachInput.files[0];
+    if (!song || !file) return;
+
+    const label = attachBtn.textContent;
+    attachBtn.disabled = true;
+    attachBtn.textContent = 'Uploading…';
+
+    try {
+      const body = new FormData();
+      body.append('score', file);
+      const response = await fetch(`/api/songs/${song.id}/score`, { method: 'POST', body });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || `Upload failed (${response.status})`);
+
+      // Start playback as soon as the freshly attached score is ready.
+      const stopWaiting = player.on('ready', () => {
+        stopWaiting();
+        player.play();
+      });
+      await library.load();
+      library.select(result.id);
+    } catch (error) {
+      attachError.textContent = error.message;
+      attachError.classList.remove('hidden');
+    } finally {
+      attachBtn.disabled = false;
+      attachBtn.textContent = label;
+    }
   });
 
   // Collapse/expand the mixer drawer. On mobile it overlays the workspace
