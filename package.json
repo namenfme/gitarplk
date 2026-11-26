@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "seed": "node scripts/seed-songs.mjs",
+    "attach": "node scripts/attach-scores.mjs",
     "verify:converter": "node scripts/verify-converter.mjs",
     "verify:guitar-only": "node scripts/verify-guitar-only.mjs",
     "verify:ui": "node scripts/verify-ui.mjs"
