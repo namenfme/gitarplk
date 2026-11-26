@@ -259,7 +259,9 @@ function readSongs() {
 }
 
 function writeSongs(songs) {
-    fs.writeFileSync(dataPath, JSON.stringify(songs, null, 2));
+    // Trailing newline matches scripts/seed-songs.mjs, so a round trip through
+    // the API (e.g. the verify scripts) leaves the file byte-identical.
+    fs.writeFileSync(dataPath, `${JSON.stringify(songs, null, 2)}\n`);
 }
 
 function readCatalog() {
