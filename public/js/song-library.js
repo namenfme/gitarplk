@@ -2,8 +2,8 @@
  * Song directory: the sidebar list, the search and artist filters, and the rig
  * inspector panel.
  *
- * Knows nothing about AlphaTab - it hands whole song records to the callback
- * passed into `onSelect` and lets app.js wire that to the player. The "Add
+ * Knows nothing about the tab engine - it hands whole song records to the
+ * callback passed into `onSelect` and lets app.js wire that to the player. The "Add
  * Song" modal is a separate component (ui-add-song.js); this class only tells
  * it when to open and reloads the list once it saves.
  *
@@ -33,6 +33,7 @@ export class SongLibrary {
       album: document.getElementById('display-album'),
       difficulty: document.getElementById('display-difficulty'),
       bpm: document.getElementById('display-bpm'),
+      tuningChip: document.getElementById('display-tuning'),
 
       ampTitle: document.getElementById('rig-amp-title'),
       ampKnobs: document.getElementById('rig-amp-knobs'),
@@ -168,9 +169,9 @@ export class SongLibrary {
     setChip(els.album, song.album && song.year ? `${song.album} · ${song.year}` : song.album);
     setChip(els.difficulty, song.difficulty);
     setChip(els.bpm, song.bpm ? `${song.bpm} BPM` : '');
+    setChip(els.tuningChip, song.tuning || '');
 
-    // AlphaTab does not model amps or pedals, so the rig stays project
-    // metadata rendered from the song record.
+    // The rig is project metadata rendered straight from the song record.
     const rig = song.rig || {};
     els.tuning.textContent = song.tuning || '—';
     els.capo.textContent = song.capo ? `Fret ${song.capo}` : 'None';
@@ -226,10 +227,11 @@ export function setRigCollapsed(metaPanel, collapsed) {
   }
 }
 
-/** True when the song has something AlphaTab can actually render. */
+/** True when the song has a tab the engine can render. */
 export function hasPlayableScore(song) {
   const format = song.source && song.source.format;
   if (format === 'gp') return Boolean(song.source.file);
+  if (format === 'gplk') return Boolean(song.source.data);
   if (format === 'alphatex') return Boolean(song.source.data);
   if (format === 'ascii') return Boolean(song.tab);
   return false;
@@ -239,6 +241,7 @@ export function hasPlayableScore(song) {
 function formatLabel(song) {
   const format = song.source && song.source.format;
   if (format === 'gp') return 'GP';
+  if (format === 'gplk') return 'TAB';
   if (format === 'alphatex') return 'TEX';
   if (format === 'ascii') return 'ASCII';
   return 'RIG';

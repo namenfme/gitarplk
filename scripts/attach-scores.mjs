@@ -10,8 +10,8 @@
  * Files are matched to songs by name. Two sources of a name are tried:
  *   1. the filename, expected as "Artist - Title.gp5" (a bare "Title.gp5" is
  *      matched on title alone)
- *   2. the title/artist stored inside the file, read with alphaTab's
- *      ScoreLoader - this also proves the file is parseable before it is
+ *   2. the title/artist stored inside the file, read with GITARPLK's own
+ *      Guitar Pro parser - this also proves the file is parseable before it is
  *      attached
  * Comparison ignores case, punctuation, accents, extra spaces and the usual
  * download-site decorations: "(ver 2)", "by someone", "[tab]", "(live)".
@@ -27,7 +27,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import * as alphaTab from '@coderline/alphatab';
+import { parseGuitarPro } from '../public/engine/parser-gp.js';
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const songsPath = path.join(root, 'data', 'songs.json');
@@ -35,8 +35,6 @@ const scoresDir = path.join(root, 'data', 'scores');
 
 const EXTENSIONS = new Set(['.gp', '.gp3', '.gp4', '.gp5', '.gpx']);
 
-// An unreadable file is reported below; alphaTab's own stack trace is noise.
-alphaTab.Logger.logLevel = alphaTab.LogLevel.None;
 
 /* ------------------------------------------------------------------ *
  * Arguments
@@ -99,13 +97,10 @@ function parseFilename(file) {
   return guesses;
 }
 
-/** Title/artist from inside the file, or null if alphaTab cannot parse it. */
-function readMetadata(buffer) {
+/** Title/artist from inside the file, or null if the parser cannot read it. */
+async function readMetadata(buffer) {
   try {
-    const score = alphaTab.importer.ScoreLoader.loadScoreFromBytes(
-      new Uint8Array(buffer),
-      new alphaTab.Settings()
-    );
+    const score = await parseGuitarPro(new Uint8Array(buffer));
     return { title: score.title || '', artist: score.artist || '' };
   } catch {
     return null;
@@ -184,7 +179,7 @@ if (!dryRun) fs.mkdirSync(scoresDir, { recursive: true });
 
 for (const file of files) {
   const buffer = fs.readFileSync(path.join(sourceDir, file));
-  const meta = readMetadata(buffer);
+  const meta = await readMetadata(buffer);
 
   if (!meta) {
     report.unreadable.push(file);

@@ -118,7 +118,13 @@ export function masterBarTicks(masterBar) {
  * masterBar.start in score ticks, tie frets, legato targets. Call after
  * parsing or editing; it is idempotent.
  */
-export function finishSong(song) {
+/**
+ * @param {object} [options]
+ * @param {boolean} [options.keepDangling] keep hammer-ons / slides that have
+ *   no note to go to yet (the editor sets the technique before the next note
+ *   is typed); they are simply not drawn or played as links.
+ */
+export function finishSong(song, options = {}) {
   let tick = 0;
   song.masterBars.forEach((mb, i) => {
     mb.index = i;
@@ -146,7 +152,7 @@ export function finishSong(song) {
         }
       }
     });
-    linkTechniques(track);
+    linkTechniques(track, options);
   }
   return song;
 }
@@ -157,7 +163,7 @@ export function finishSong(song) {
  * legato / slide origin learns the fret it travels to (`note.target`) and,
  * for hammer-ons vs pull-offs, its direction.
  */
-export function linkTechniques(track) {
+export function linkTechniques(track, { keepDangling = false } = {}) {
   // Ties connect to the directly preceding beat only. Hammer-ons, pull-offs
   // and slides connect to the next note on the same string, unless a rest
   // comes first. A technique with nothing to connect to is dropped rather
@@ -165,7 +171,7 @@ export function linkTechniques(track) {
   let previous = []; // notes of the preceding beat
   let last = new Map(); // string → last note since the most recent rest
   const unlink = (note) => {
-    if (note.target !== undefined) return;
+    if (note.target !== undefined || keepDangling) return;
     delete note.legato;
     if (note.slide === 'shift' || note.slide === 'legato') delete note.slide;
   };

@@ -77,7 +77,7 @@ export class TabEditor {
       }),
     ];
     for (const m of copy.tracks[0].measures) if (!m.voices[0].length) m.voices[0] = restBeats(3840, 1);
-    this.song = finishSong(copy);
+    this.song = finishSong(copy, { keepDangling: true });
     this.caret = { mi: 0, bi: 0, string: 1 };
     this.renderer.setSong(this.song, 0);
     this._showCaret();
@@ -359,7 +359,7 @@ export class TabEditor {
    * ---------------------------------------------------------------- */
 
   _commit() {
-    finishSong(this.song);
+    finishSong(this.song, { keepDangling: true });
     const top = this.els.viewport.scrollTop;
     this.renderer.setSong(this.song, 0);
     this.els.viewport.scrollTop = top;

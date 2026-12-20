@@ -6,7 +6,10 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-const dataDir = path.join(__dirname, 'data');
+// GITARPLK_DATA_DIR lets the verify scripts run against a throwaway copy.
+const dataDir = process.env.GITARPLK_DATA_DIR
+    ? path.resolve(process.env.GITARPLK_DATA_DIR)
+    : path.join(__dirname, 'data');
 const dataPath = path.join(dataDir, 'songs.json');
 const catalogPath = path.join(dataDir, 'rig-catalog.json');
 const scoresDir = path.join(dataDir, 'scores');
@@ -17,33 +20,6 @@ fs.mkdirSync(scoresDir, { recursive: true });
 app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-/*
- * AlphaTab's browser assets.
- *
- * The bundle needs three things at runtime, all of which ship inside the npm
- * package, so we mount its dist folder rather than copying files around:
- *   - alphaTab.min.js          the library itself (also the worker source)
- *   - font/Bravura.*           the music font used to draw notation glyphs
- *   - soundfont/sonivox.sf3    the ~1 MB instrument bank AlphaSynth plays
- *
- * Serving locally keeps playback start-up fast and works offline.
- */
-const alphaTabDist = path.join(__dirname, 'node_modules', '@coderline', 'alphatab', 'dist');
-
-// Fail at boot rather than serving a page that 404s its own engine.
-if (!fs.existsSync(path.join(alphaTabDist, 'alphaTab.min.js'))) {
-    console.error(`AlphaTab assets not found at ${alphaTabDist} - run "npm install".`);
-    process.exit(1);
-}
-
-app.use(
-    '/vendor/alphatab',
-    express.static(alphaTabDist, {
-        maxAge: '30d',
-        immutable: true,
-    })
-);
-
 // Uploaded scores
 app.use('/scores', express.static(scoresDir, { maxAge: '1h' }));
 
@@ -51,9 +27,8 @@ app.use('/scores', express.static(scoresDir, { maxAge: '1h' }));
  * Uploads
  * ------------------------------------------------------------------ */
 
-const ALLOWED_SCORE_EXTENSIONS = new Set([
-    '.gp', '.gp3', '.gp4', '.gp5', '.gpx', '.musicxml', '.xml',
-]);
+// Guitar Pro 3-7. The browser parses these itself (public/engine/parser-gp.js).
+const ALLOWED_SCORE_EXTENSIONS = new Set(['.gp', '.gp3', '.gp4', '.gp5', '.gpx']);
 
 const upload = multer({
     storage: multer.diskStorage({
@@ -86,9 +61,17 @@ const upload = multer({
  *     tuning, tuningPitches[], capo,
  *     rig: { preset, guitar, amp: { model, settings{} }, cab,
  *            pedals: [{ model, type, settings{} }], notes },
- *     source: { format: 'gp'|'alphatex'|'ascii'|'none', file?, data? },
+ *     source: { format: 'gp'|'gplk'|'alphatex'|'ascii'|'none', file?, data? },
  *     tab                                   // ASCII only
  *   }
+ *
+ * Score formats:
+ *   gp        an uploaded Guitar Pro file in data/scores (source.file)
+ *   gplk      GITARPLK's own JSON score from the built-in editor (source.data,
+ *             an object - see public/engine/model.js serializeSong)
+ *   alphatex  legacy text notation (source.data, a string)
+ *   ascii     legacy ASCII tab (song.tab)
+ *   none      rig only, no score yet
  *
  * There is deliberately no `tracks[]` array and no `instrument` field: bass
  * and drum parts are not representable. Legacy multi-instrument records are
@@ -96,7 +79,37 @@ const upload = multer({
  * discards the rest.
  * ------------------------------------------------------------------ */
 
-const SCORE_FORMATS = new Set(['gp', 'alphatex', 'ascii', 'none']);
+const SCORE_FORMATS = new Set(['gp', 'gplk', 'alphatex', 'ascii', 'none']);
+
+/** Upper bound for an inline gplk score, serialised. */
+const MAX_GPLK_BYTES = 2 * 1024 * 1024;
+
+/**
+ * Structural check of a gplk score. The browser does the full validation when
+ * it loads one (deserializeSong); here we only refuse what is clearly not a
+ * score, or too big to keep inline in songs.json.
+ */
+function validateGplk(data) {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+        throw new Error('Editor score is empty');
+    }
+    if (!Array.isArray(data.masterBars) || !data.masterBars.length || data.masterBars.length > 4000) {
+        throw new Error('Editor score needs 1-4000 measures (score data is empty or invalid)');
+    }
+    if (!Array.isArray(data.tracks) || !data.tracks.length || data.tracks.length > 16) {
+        throw new Error('Editor score needs 1-16 tracks (score data is empty or invalid)');
+    }
+    for (const track of data.tracks) {
+        const strings = Array.isArray(track && track.strings) ? track.strings.length : 0;
+        if (strings < 6 || strings > 8) {
+            throw new Error(`A guitar track needs 6-8 strings, got ${strings}. GITARPLK is guitar-only.`);
+        }
+        if (!Array.isArray(track.measures)) throw new Error('Editor score data is empty or invalid');
+    }
+    const size = Buffer.byteLength(JSON.stringify(data));
+    if (size > MAX_GPLK_BYTES) throw new Error('Editor score is too large (over 2 MB) - empty or invalid parts?');
+    return data;
+}
 const DIFFICULTIES = new Set(['Beginner', 'Intermediate', 'Advanced', 'Expert']);
 const DEFAULT_TUNING = 'Standard (E A D G B E)';
 const DEFAULT_TUNING_PITCHES = ['E4', 'B3', 'G3', 'D3', 'A2', 'E2'];
@@ -197,7 +210,9 @@ function normalizeSong(incoming, id) {
         source: { format },
     };
 
-    if (format === 'alphatex') {
+    if (format === 'gplk') {
+        song.source.data = validateGplk(incoming.source && incoming.source.data);
+    } else if (format === 'alphatex') {
         const data = String((incoming.source && incoming.source.data) || '');
         if (!data.trim()) throw new Error('alphaTex source is empty');
         song.source.data = data;
@@ -336,7 +351,7 @@ app.post('/api/songs', upload.single('score'), (req, res) => {
         res.status(201).json(song);
     } catch (err) {
         // Normalisation errors are the user's to fix; anything else is ours.
-        const isValidation = /required|empty|guitar-only|strings/i.test(err.message);
+        const isValidation = /required|empty|guitar-only|strings|score/i.test(err.message);
         if (!isValidation) console.error(err);
         res.status(isValidation ? 400 : 500).json({
             error: isValidation ? err.message : 'Failed to save song',

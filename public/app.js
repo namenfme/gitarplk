@@ -1,75 +1,125 @@
 /**
- * GITARPLK entry point.
+ * GITARPLK entry point: wires the UI to the tab engine.
  *
- * Wires the UI modules to one AlphaTabPlayer instance:
- *
- *   SongLibrary       --(song record)-->  AlphaTabPlayer  --(events)-->  TransportBar
- *                                                         --(events)-->  TrackMixer
+ *   SongLibrary  --(record)-->  loadScore  --(model)-->  Player ──> TabRenderer (canvas)
+ *                                                           └────> GuitarAudio (Web Audio)
+ *   TransportBar / TrackMixer  <--(events)--  Player
  *   AddSongDashboard  --(POST /api/songs)-->  SongLibrary.load()
- *
- * Loaded as an ES module, so AlphaTab's classic <script> tag in index.html has
- * already run by the time this executes and `window.alphaTab` exists.
  */
 
-import { AlphaTabPlayer } from './js/alphatab-player.js';
+import { TabRenderer } from './engine/renderer.js';
+import { GuitarAudio } from './engine/audio.js';
+import { Player } from './engine/player.js';
 import { TransportBar } from './js/ui-transport.js';
 import { TrackMixer } from './js/ui-mixer.js';
 import { SongLibrary, setRigCollapsed } from './js/song-library.js';
 import { AddSongDashboard } from './js/ui-add-song.js';
+import { loadScore } from './js/score-loader.js';
+
+const PHONE_QUERY = '(max-width: 900px), (max-height: 500px)';
 
 document.addEventListener('DOMContentLoaded', async () => {
-  const renderElement = document.getElementById('alphatab-surface');
-  const scrollElement = document.getElementById('tab-viewport');
+  const viewport = document.getElementById('tab-viewport');
+  const audio = new GuitarAudio();
+  const renderer = new TabRenderer(viewport);
+  const player = new Player({ renderer, audio });
+  const modal = document.getElementById('add-song-modal');
 
-  const player = new AlphaTabPlayer(renderElement, scrollElement).init();
+  player.bindKeys(document, { enabled: () => modal.classList.contains('hidden') });
+  player.bindGestures();
+
+  // iOS (and Chrome's autoplay policy) only allow audio after a gesture: the
+  // very first tap anywhere creates the AudioContext and starts fetching the
+  // samples, so pressing Play later is instant.
+  const unlock = () => {
+    audio.unlock();
+    audio.load().catch(() => {});
+  };
+  document.addEventListener('pointerdown', unlock, { once: true, capture: true });
+  document.addEventListener('keydown', unlock, { once: true, capture: true });
 
   new TransportBar(player, document.getElementById('transport-bar'));
-  new TrackMixer(
-    player,
-    document.getElementById('mixer-list'),
-    document.getElementById('mixer-count'),
-    document.getElementById('mixer-notice')
-  );
+  const mixer = new TrackMixer(player, {
+    list: document.getElementById('mixer-list'),
+    count: document.getElementById('mixer-count'),
+    notice: document.getElementById('mixer-notice'),
+    tonePicker: document.getElementById('tone-picker'),
+    volume: document.getElementById('master-volume'),
+  });
 
-  // Song directory drawer: an off-canvas panel on mobile (see the
-  // max-width: 900px breakpoint in style.css), a permanent column above it.
+  // Debug/test handle (used by the Playwright checks in scripts/).
+  window.__gitarplk = { player, audio, renderer };
+
+  /* ---------------- Song directory drawer ---------------- */
   const sidebar = document.querySelector('.sidebar');
   const sidebarBackdrop = document.getElementById('sidebar-backdrop');
   const toggleSidebarBtn = document.getElementById('btn-toggle-sidebar');
-  const closeSidebar = () => {
-    sidebar.classList.remove('open');
-    sidebarBackdrop.classList.remove('visible');
-    toggleSidebarBtn.setAttribute('aria-expanded', 'false');
-  };
-  toggleSidebarBtn.addEventListener('click', () => {
-    const open = sidebar.classList.toggle('open');
+  const setSidebar = (open) => {
+    sidebar.classList.toggle('open', open);
     sidebarBackdrop.classList.toggle('visible', open);
     toggleSidebarBtn.setAttribute('aria-expanded', String(open));
-  });
-  sidebarBackdrop.addEventListener('click', closeSidebar);
-  // Close on any song pick, even a rig-only entry with no score (which never
-  // fires onSelect below) — the drawer's job is done once a choice is made.
+  };
+  toggleSidebarBtn.addEventListener('click', () => setSidebar(!sidebar.classList.contains('open')));
+  sidebarBackdrop.addEventListener('click', () => setSidebar(false));
   document.getElementById('song-list').addEventListener('click', (event) => {
-    if (event.target.closest('li')) closeSidebar();
+    if (event.target.closest('li')) setSidebar(false);
   });
 
-  const library = new SongLibrary({
-    onSelect: (song) => {
-      player.load(song).catch((error) => {
-        console.error('Failed to load song', error);
-        alert(`Could not load "${song.title}": ${error.message}`);
-      });
-    },
+  /* ---------------- Loading a song ---------------- */
+  const loadingEl = document.getElementById('tab-loading');
+  const errorEl = document.getElementById('score-error');
+  const hintEl = document.getElementById('tab-hint');
+  let loadToken = 0;
+
+  async function openSong(record) {
+    const token = ++loadToken;
+    errorEl.classList.add('hidden');
+    viewport.classList.remove('hidden');
+    loadingEl.classList.remove('hidden');
+    player.unload();
+    try {
+      const { model, guitars, notice, tone } = await loadScore(record);
+      if (token !== loadToken) return;
+      player.load(model, { tracks: guitars });
+      player.setTone(tone);
+      mixer.setNotice(notice);
+      if (!localStorage.getItem('gitarplk.hintSeen')) hintEl.classList.remove('hidden');
+    } catch (error) {
+      if (token !== loadToken) return;
+      console.warn('Could not open score', error);
+      viewport.classList.add('hidden');
+      errorEl.classList.remove('hidden');
+      document.getElementById('score-error-text').textContent = error.message;
+    } finally {
+      if (token === loadToken) loadingEl.classList.add('hidden');
+    }
+  }
+  viewport.addEventListener('pointerdown', () => {
+    if (!hintEl.classList.contains('hidden')) {
+      hintEl.classList.add('hidden');
+      localStorage.setItem('gitarplk.hintSeen', '1');
+    }
   });
+
+  const library = new SongLibrary({ onSelect: (record) => openSong(record) });
+  const originalSelect = library.select.bind(library);
+  library.select = (id) => {
+    player.unload();
+    errorEl.classList.add('hidden');
+    hintEl.classList.add('hidden');
+    originalSelect(id);
+  };
 
   await new AddSongDashboard({
-    onSaved: () => library.load(),
+    onSaved: async (saved) => {
+      await library.load();
+      if (saved && saved.id) library.select(saved.id);
+    },
     getArtists: () => library.artists(),
+    audio,
   }).init();
 
-  // "Upload a tab for this song" on a rig-only entry attaches a Guitar Pro
-  // file to *this* record (POST /api/songs/:id/score) instead of creating a
-  // second song, then loads it and starts playback.
+  /* ---------------- Attach a Guitar Pro file to a rig-only entry ---------------- */
   const attachBtn = document.getElementById('btn-attach-score');
   const attachInput = document.getElementById('attach-score-file');
   const attachError = document.getElementById('attach-score-error');
@@ -85,21 +135,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     const song = library.currentSong;
     const file = attachInput.files && attachInput.files[0];
     if (!song || !file) return;
-
     const label = attachBtn.textContent;
     attachBtn.disabled = true;
     attachBtn.textContent = 'Uploading…';
-
     try {
+      // Check the file in the browser first: a clear error beats a broken upload.
+      const { parseGuitarPro } = await import('./engine/parser-gp.js');
+      await parseGuitarPro(await file.arrayBuffer());
+
       const body = new FormData();
       body.append('score', file);
       const response = await fetch(`/api/songs/${song.id}/score`, { method: 'POST', body });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || `Upload failed (${response.status})`);
 
-      // Start playback as soon as the freshly attached score is ready.
-      const stopWaiting = player.on('ready', () => {
-        stopWaiting();
+      const stop = player.on('state', (state) => {
+        if (state !== 'ready') return;
+        stop();
         player.play();
       });
       await library.load();
@@ -113,25 +165,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  // Rig inspector fold on phones.
+  /* ---------------- Panels ---------------- */
   const metaPanel = document.getElementById('song-meta-panel');
   document.getElementById('btn-toggle-rig').addEventListener('click', () => {
     setRigCollapsed(metaPanel, !metaPanel.classList.contains('rig-collapsed'));
   });
 
-  // Collapse/expand the mixer drawer. On phones it overlays the workspace
-  // (see the phone breakpoint in style.css - narrow screens and landscape
-  // phones), so start collapsed there instead of covering the screen on
-  // load; on desktop it stays open as a permanent column.
   const mixerPanel = document.getElementById('mixer-panel');
-  if (window.matchMedia('(max-width: 900px), (max-height: 500px)').matches) {
-    mixerPanel.classList.add('collapsed');
-  }
+  if (window.matchMedia(PHONE_QUERY).matches) mixerPanel.classList.add('collapsed');
   document.getElementById('btn-toggle-mixer').addEventListener('click', () => {
     mixerPanel.classList.toggle('collapsed');
   });
 
-  library.load().catch((error) => {
-    console.error('Failed to load song list', error);
-  });
+  library.load().catch((error) => console.error('Failed to load song list', error));
 });

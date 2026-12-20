@@ -3,200 +3,225 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>GITARPLK - Interactive Guitar Tab Player</title>
+    <meta name="theme-color" content="#0e1014">
+    <title>GITARPLK - Guitar Tabs &amp; Rigs</title>
     <link rel="stylesheet" href="style.css">
-
-    <!--
-      AlphaTab, served from node_modules via the /vendor/alphatab mount in
-      server.js. This is the self-contained UMD bundle: it exposes the global
-      `alphaTab` and spawns its own layout worker and audio worklet from this
-      same URL, so no bundler is required.
-
-      It is a classic (non-module) script so it is guaranteed to have run
-      before app.js, which is a deferred module.
-    -->
-    <script src="/vendor/alphatab/alphaTab.min.js"></script>
     <script type="module" src="app.js"></script>
 </head>
 <body>
-    <!-- Top bar: branding, song meta, library actions -->
+    <!-- SVG icon sprite -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.2" fill="currentColor"/></symbol>
+        <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor"/></symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24"><path d="M7 6v12M18 6.8v10.4a.8.8 0 0 1-1.25.66L10 12.66a.8.8 0 0 1 0-1.32l6.75-5.2A.8.8 0 0 1 18 6.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="M17 6v12M6 6.8v10.4a.8.8 0 0 0 1.25.66L14 12.66a.8.8 0 0 0 0-1.32L7.25 6.14A.8.8 0 0 0 6 6.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-metronome" viewBox="0 0 24 24"><path d="M9.2 3.5h5.6l3.7 16.2a1 1 0 0 1-1 1.3H6.5a1 1 0 0 1-1-1.3zM12 15l5.5-8M7 16.5h10" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-countin" viewBox="0 0 24 24"><text x="1" y="15.5" textLength="22" lengthAdjust="spacingAndGlyphs" font-size="10" font-weight="800" font-family="system-ui, sans-serif" fill="currentColor">1234</text></symbol>
+        <symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.9" fill="currentColor"/><circle cx="12" cy="12" r="1.9" fill="currentColor"/><circle cx="18.5" cy="12" r="1.9" fill="currentColor"/></symbol>
+        <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M5 4v16M12 4v16M19 4v16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><rect x="2.5" y="13" width="5" height="3.4" rx="1.2" fill="currentColor"/><rect x="9.5" y="6.5" width="5" height="3.4" rx="1.2" fill="currentColor"/><rect x="16.5" y="11" width="5" height="3.4" rx="1.2" fill="currentColor"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+        <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+        <symbol id="i-zoom-in" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5M10.5 8v5M8 10.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5M8 10.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M8.5 13h7M8.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+    </svg>
+
+    <!-- Top bar -->
     <header class="player-topbar">
         <div class="brand">
-            <button id="btn-toggle-sidebar" class="btn-hamburger" aria-label="Toggle song directory" aria-expanded="false">☰</button>
-            <span class="logo">GITARPLK</span>
-            <span class="tagline">Guitar Tabs &amp; Rigs</span>
+            <button id="btn-toggle-sidebar" class="icon-button" aria-label="Song directory" aria-expanded="false">
+                <svg><use href="#i-menu"/></svg>
+            </button>
+            <span class="logo">GITAR<b>PLK</b></span>
         </div>
-
         <div class="topbar-actions">
-            <button id="btn-toggle-mixer" class="btn-ghost" title="Toggle mixer">🎚 Mixer</button>
-            <button id="btn-open-modal" class="btn-accent">+ Add Song</button>
+            <button id="btn-toggle-mixer" class="btn-ghost" title="Tracks and tone" aria-label="Tracks and tone">
+                <svg><use href="#i-sliders"/></svg><span class="label">Mixer</span>
+            </button>
+            <button id="btn-open-modal" class="btn-accent" aria-label="Add song">
+                <svg><use href="#i-plus"/></svg><span class="label">Add song</span>
+            </button>
         </div>
     </header>
 
     <div class="app-layout">
-        <!-- Tap-to-close backdrop shown behind the sidebar when it's an off-canvas drawer -->
         <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
-        <!-- Sidebar Song Directory -->
-        <aside class="sidebar">
+        <!-- Song directory -->
+        <aside class="sidebar" aria-label="Song directory">
             <div class="sidebar-header">
-                <h3>Song Directory</h3>
-                <input type="text" id="song-search" placeholder="Filter songs or artists...">
+                <input type="search" id="song-search" placeholder="Search songs, artists, tunings" autocomplete="off">
                 <div id="artist-filters" class="artist-filters"></div>
             </div>
             <ul id="song-list" class="song-list"></ul>
         </aside>
 
-        <!-- Main Workspace -->
+        <!-- Workspace -->
         <main class="workspace">
-            <!-- Song Meta Header -->
             <div id="song-meta-panel" class="meta-panel hidden">
                 <div class="meta-title-group">
-                    <h1 id="display-title">Select Song</h1>
-                    <h3 id="display-artist">Artist</h3>
+                    <div class="meta-titles">
+                        <h1 id="display-title">Select Song</h1>
+                        <h3 id="display-artist">Artist</h3>
+                    </div>
                     <div class="meta-chips">
                         <span id="display-status" class="status-badge">Approved</span>
                         <span id="display-album" class="meta-chip"></span>
                         <span id="display-difficulty" class="meta-chip"></span>
                         <span id="display-bpm" class="meta-chip"></span>
-                        <!-- Phones only: folds the rig inspector away to give the score room -->
+                        <span id="display-tuning" class="meta-chip"></span>
                         <button id="btn-toggle-rig" class="rig-toggle" type="button"
                                 aria-controls="rig-inspector" aria-expanded="true">Rig ▴</button>
                     </div>
                 </div>
 
-                <!-- Rig & Preset Inspector (project metadata, not AlphaTab) -->
                 <div id="rig-inspector" class="rig-inspector">
                     <div class="rig-card">
-                        <div class="card-label">AMP HEAD</div>
+                        <div class="card-label">Amp head</div>
                         <div id="rig-amp-title" class="card-title">—</div>
                         <div id="rig-amp-knobs" class="knobs-grid"></div>
                         <div id="rig-cab" class="card-sub"></div>
                     </div>
-
                     <div class="rig-card">
-                        <div class="card-label">PEDALS &amp; EFFECTS</div>
+                        <div class="card-label">Pedals &amp; effects</div>
                         <div id="rig-pedals-list" class="pedals-list"></div>
                     </div>
-
                     <div class="rig-card compact">
-                        <div class="card-label">TUNING</div>
+                        <div class="card-label">Tuning</div>
                         <div id="rig-tuning" class="card-val">—</div>
-                        <div class="card-label margin-top">CAPO</div>
+                        <div class="card-label margin-top">Capo</div>
                         <div id="rig-capo" class="card-val">None</div>
-                        <div class="card-label margin-top">PRESET</div>
+                        <div class="card-label margin-top">Preset</div>
                         <div id="rig-preset-name" class="card-val">—</div>
-                        <div class="card-label margin-top">GUITAR</div>
+                        <div class="card-label margin-top">Guitar</div>
                         <div id="rig-guitar" class="card-val">—</div>
                     </div>
                 </div>
-
                 <p id="rig-notes" class="rig-notes hidden"></p>
             </div>
 
-            <!--
-              AlphaTab's scroll container and render surface.
-              #tab-viewport is passed to AlphaTab as `player.scrollElement`, so
-              it auto-scrolls to keep the playback cursor in view.
-            -->
-            <div id="tab-viewport" class="tab-viewport hidden">
-                <div id="alphatab-surface" class="alphatab-surface"></div>
+            <!-- The tab: the renderer fills this scrolling viewport -->
+            <div id="tab-viewport" class="tab-viewport hidden" tabindex="0" aria-label="Tablature">
+                <div id="tab-loading" class="tab-loading hidden">Loading tab…</div>
             </div>
+            <p id="tab-hint" class="tab-hint hidden">Tap a note to play from it · long-press bars to loop · pinch to zoom · swipe to move</p>
 
-            <!-- Catalogue entries that carry a rig but no playable score yet -->
             <div id="no-score-state" class="empty-state hidden">
-                <div class="empty-icon">📄</div>
+                <div class="empty-icon"><svg><use href="#i-file"/></svg></div>
                 <h2>Rig ready — no tab file yet</h2>
-                <p>
-                    This entry has its full rig configured but no score attached.
-                    Upload a Guitar Pro file for it to hear and read the tab.
-                </p>
+                <p>This entry has its full rig but no score. Upload a Guitar Pro file to hear and read the tab.</p>
                 <button id="btn-attach-score" class="btn-accent">Upload a tab for this song</button>
-                <input type="file" id="attach-score-file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml" hidden>
+                <input type="file" id="attach-score-file" accept=".gp,.gp3,.gp4,.gp5,.gpx" hidden>
                 <p id="attach-score-error" class="form-error hidden" role="alert"></p>
             </div>
 
+            <div id="score-error" class="empty-state hidden">
+                <div class="empty-icon"><svg><use href="#i-file"/></svg></div>
+                <h2>This tab could not be opened</h2>
+                <p id="score-error-text"></p>
+            </div>
+
             <div id="empty-workspace" class="empty-state">
-                <div class="empty-icon">🎸</div>
-                <h2>No Song Selected</h2>
-                <p>Choose a song from the directory on the left or add a new tab.</p>
+                <div class="empty-mark">🎸</div>
+                <h2>Pick a song</h2>
+                <p>Open the directory to choose a tab, or add your own Guitar Pro file.</p>
             </div>
         </main>
 
-        <!-- Mixer drawer -->
-        <aside id="mixer-panel" class="mixer-panel">
+        <!-- Mixer: guitar tracks and amp tone -->
+        <aside id="mixer-panel" class="mixer-panel" aria-label="Mixer">
             <div class="mixer-header">
-                <h3>Guitar Mixer</h3>
+                <h3>Tracks &amp; tone</h3>
                 <span id="mixer-count" class="mixer-count">0 guitar tracks</span>
             </div>
             <div id="mixer-notice" class="mixer-notice hidden"></div>
             <div id="mixer-list" class="mixer-list"></div>
+
+            <div class="mixer-section">
+                <div class="panel-title">Amp</div>
+                <div class="segmented" id="tone-picker" role="radiogroup" aria-label="Amp tone">
+                    <button type="button" role="radio" data-tone="clean">Clean</button>
+                    <button type="button" role="radio" data-tone="crunch">Crunch</button>
+                    <button type="button" role="radio" data-tone="drive">Drive</button>
+                </div>
+                <label class="slider-row" for="master-volume">
+                    <span>Volume</span>
+                    <input id="master-volume" type="range" min="0" max="130" value="90">
+                </label>
+            </div>
             <div class="mixer-legend">
-                <span><b>◉</b> show in score</span>
-                <span><b>M</b> mute</span>
-                <span><b>S</b> solo</span>
+                <span><b>◉</b> show</span><span><b>M</b> mute</span><span><b>S</b> solo</span>
             </div>
         </aside>
     </div>
 
-    <!-- Transport bar, pinned to the bottom of the viewport -->
-    <footer id="transport-bar" class="transport-bar is-loading">
-        <div class="tp-group tp-transport">
-            <button id="tp-play-pause" class="tp-play" aria-label="Play" disabled>▶</button>
-            <button id="tp-stop" class="tp-btn" aria-label="Stop" title="Stop" disabled>■</button>
-        </div>
-
-        <div class="tp-group tp-seek">
+    <!-- Transport, pinned to the bottom -->
+    <footer id="transport-bar" class="transport-bar is-disabled">
+        <div class="tp-progress-row">
             <span id="tp-time-current" class="tp-time">0:00</span>
             <div class="tp-progress-wrap">
                 <div class="tp-progress-track">
+                    <div id="tp-loop-range" class="tp-loop-range hidden"></div>
                     <div id="tp-progress-fill" class="tp-progress-fill"></div>
                 </div>
-                <!-- Native range input layered on top: free keyboard + a11y support -->
                 <input id="tp-progress" class="tp-progress" type="range"
-                       min="0" max="1000" value="0" step="1"
-                       aria-label="Playback position" disabled>
+                       min="0" max="1000" value="0" step="1" aria-label="Playback position" disabled>
             </div>
             <span id="tp-time-total" class="tp-time">0:00</span>
         </div>
 
-        <div class="tp-group tp-speed-group">
-            <label for="tp-speed" class="tp-label">Speed</label>
-            <input id="tp-speed" type="range" min="50" max="150" step="5" value="100">
-            <span id="tp-speed-label" class="tp-value">100%</span>
-        </div>
+        <div class="tp-controls">
+            <div class="tp-group tp-main">
+                <button id="tp-stop" class="tp-btn" aria-label="Stop" title="Stop" disabled><svg><use href="#i-stop"/></svg></button>
+                <button id="tp-prev" class="tp-btn tp-desktop" aria-label="Previous measure" title="Previous measure (←)" disabled><svg><use href="#i-prev"/></svg></button>
+                <button id="tp-play-pause" class="tp-play" aria-label="Play" title="Play (Space)" disabled><svg><use href="#i-play"/></svg></button>
+                <button id="tp-next" class="tp-btn tp-desktop" aria-label="Next measure" title="Next measure (→)" disabled><svg><use href="#i-next"/></svg></button>
+            </div>
 
-        <div class="tp-group tp-zoom-group">
-            <label class="tp-label">Zoom</label>
-            <button id="tp-zoom-out" class="tp-btn" title="Zoom out">−</button>
-            <span id="tp-zoom-label" class="tp-value">100%</span>
-            <button id="tp-zoom-in" class="tp-btn" title="Zoom in">+</button>
-        </div>
+            <div class="tp-group">
+                <button id="tp-loop" class="tp-btn tp-toggle" aria-pressed="false" aria-label="Loop selection" title="Loop selected measures (L)" disabled><svg><use href="#i-loop"/></svg></button>
+                <button id="tp-metronome" class="tp-btn tp-toggle" aria-pressed="false" aria-label="Metronome" title="Metronome (M)" disabled><svg><use href="#i-metronome"/></svg></button>
+                <button id="tp-speed-label" class="tp-btn tp-speed-chip" aria-label="Speed" title="Speed (↑/↓)" disabled>100%</button>
+                <button id="tp-more" class="tp-btn tp-mobile" aria-label="More playback options" aria-expanded="false" disabled><svg><use href="#i-more"/></svg></button>
+            </div>
 
-        <div class="tp-group tp-toggles">
-            <button id="tp-metronome" class="tp-btn" title="Metronome">🎵</button>
-            <button id="tp-loop" class="tp-btn" title="Loop">🔁</button>
-        </div>
+            <div id="tp-extra" class="tp-extra">
+                <div class="tp-group tp-speed-group">
+                    <span class="tp-sheet-label">Speed</span>
+                    <button id="tp-speed-down" class="tp-btn" aria-label="Slower" disabled><svg><use href="#i-minus"/></svg></button>
+                    <input id="tp-speed" type="range" min="25" max="150" step="5" value="100" aria-label="Speed percent" disabled>
+                    <button id="tp-speed-up" class="tp-btn" aria-label="Faster" disabled><svg><use href="#i-plus"/></svg></button>
+                </div>
+                <div class="tp-group">
+                    <span class="tp-sheet-label">Count-in · zoom</span>
+                    <button id="tp-countin" class="tp-btn tp-toggle" aria-pressed="false" aria-label="Count-in" title="One bar of clicks before playing" disabled><svg><use href="#i-countin"/></svg></button>
+                    <button id="tp-zoom-out" class="tp-btn" aria-label="Zoom out" title="Zoom out (−)" disabled><svg><use href="#i-zoom-out"/></svg></button>
+                    <span id="tp-zoom-label" class="tp-value">100%</span>
+                    <button id="tp-zoom-in" class="tp-btn" aria-label="Zoom in" title="Zoom in (+)" disabled><svg><use href="#i-zoom-in"/></svg></button>
+                </div>
+            </div>
 
-        <div class="tp-group tp-status-group">
             <span id="tp-status" class="tp-status">Idle</span>
         </div>
     </footer>
 
     <!-- ============================================================ *
-         Add Song dashboard
+         Add Song
          ============================================================ -->
     <div id="add-song-modal" class="modal-overlay hidden">
-        <div class="modal-window wide">
+        <div class="modal-window wide" role="dialog" aria-modal="true" aria-labelledby="add-song-title">
             <div class="modal-header">
                 <div>
-                    <h2>Add a Guitar Tab</h2>
-                    <p class="modal-sub">Song details, the rig it's played through, and the score file.</p>
+                    <h2 id="add-song-title">Add a guitar tab</h2>
+                    <p class="modal-sub">Song details, the rig it's played through, and the tab.</p>
                 </div>
-                <button id="btn-close-modal" class="close-btn" aria-label="Close">&times;</button>
+                <button id="btn-close-modal" class="close-btn" aria-label="Close"><svg><use href="#i-x"/></svg></button>
             </div>
 
-            <!-- Step rail -->
             <ol class="step-rail">
                 <li class="step-item active" data-tab="tab-info">
                     <span class="step-num">1</span>
@@ -208,23 +233,32 @@
                 </li>
                 <li class="step-item" data-tab="tab-score">
                     <span class="step-num">3</span>
-                    <span class="step-text"><b>Tab file</b><small>Upload or write</small></span>
+                    <span class="step-text"><b>Tab</b><small>File or editor</small></span>
                 </li>
             </ol>
 
             <div class="modal-body">
                 <!-- ---------------- Step 1: song details ---------------- -->
                 <section id="tab-info" class="tab-content active">
+                    <div id="quick-import" class="quick-import" tabindex="0" role="button"
+                         aria-label="Fill in from a Guitar Pro file">
+                        <svg><use href="#i-file"/></svg>
+                        <div>
+                            <b>Start from a Guitar Pro file</b>
+                            <span id="quick-import-text">Drop .gp / .gpx / .gp5 / .gp4 / .gp3 here — title, artist, tempo, tuning and tracks are filled in for you.</span>
+                        </div>
+                    </div>
+
                     <div class="field-grid">
                         <div class="form-row">
                             <label for="new-artist">Artist <span class="req">*</span></label>
                             <input type="text" id="new-artist" list="artist-options"
-                                   placeholder="Start typing — e.g. Alice in Chains" autocomplete="off">
+                                   placeholder="e.g. Alice in Chains" autocomplete="off">
                             <datalist id="artist-options"></datalist>
                         </div>
                         <div class="form-row">
                             <label for="new-title">Song title <span class="req">*</span></label>
-                            <input type="text" id="new-title" placeholder="e.g. Would?">
+                            <input type="text" id="new-title" placeholder="e.g. Would?" autocomplete="off">
                         </div>
                         <div class="form-row">
                             <label for="new-album">Album</label>
@@ -232,11 +266,11 @@
                         </div>
                         <div class="form-row narrow">
                             <label for="new-year">Year</label>
-                            <input type="number" id="new-year" placeholder="1992" min="1900" max="2100">
+                            <input type="number" id="new-year" placeholder="1992" min="1900" max="2100" inputmode="numeric">
                         </div>
                         <div class="form-row narrow">
                             <label for="new-bpm">Tempo (BPM)</label>
-                            <input type="number" id="new-bpm" value="120" min="20" max="320">
+                            <input type="number" id="new-bpm" value="120" min="20" max="320" inputmode="numeric">
                         </div>
                         <div class="form-row narrow">
                             <label for="new-difficulty">Difficulty</label>
@@ -250,21 +284,14 @@
                         <div class="form-row">
                             <label for="new-tuning">Tuning</label>
                             <select id="new-tuning"></select>
-                            <p class="field-hint">
-                                Strings high → low:
-                                <code id="tuning-preview">E4 B3 G3 D3 A2 E2</code>
-                            </p>
+                            <p class="field-hint">Strings high → low: <code id="tuning-preview">E4 B3 G3 D3 A2 E2</code></p>
                         </div>
                         <div class="form-row narrow">
                             <label for="new-capo">Capo (fret)</label>
-                            <input type="number" id="new-capo" value="0" min="0" max="12">
+                            <input type="number" id="new-capo" value="0" min="0" max="12" inputmode="numeric">
                         </div>
                     </div>
-
-                    <p class="guitar-only-note">
-                        🎸 GITARPLK is guitar-only. Bass and drum parts in an uploaded file
-                        are filtered out automatically.
-                    </p>
+                    <p class="guitar-only-note">GITARPLK is guitar-only: bass, drum and other parts in a file are left out automatically.</p>
                 </section>
 
                 <!-- ---------------- Step 2: rig ---------------- -->
@@ -273,175 +300,153 @@
                         <div class="rig-editor-main">
                             <div class="form-row">
                                 <label for="new-preset-name">Preset name</label>
-                                <input type="text" id="new-preset-name"
-                                       placeholder="e.g. Sludgy Drop-D Rhythm">
+                                <input type="text" id="new-preset-name" placeholder="e.g. Sludgy Drop-D Rhythm">
                             </div>
-
                             <div class="field-grid">
                                 <div class="form-row">
                                     <label for="new-guitar-model">Guitar</label>
-                                    <input type="text" id="new-guitar-model" list="guitar-options"
-                                           placeholder="e.g. G&amp;L Rampage" autocomplete="off">
+                                    <input type="text" id="new-guitar-model" list="guitar-options" placeholder="e.g. G&amp;L Rampage" autocomplete="off">
                                     <datalist id="guitar-options"></datalist>
                                 </div>
                                 <div class="form-row">
                                     <label for="new-amp-model">Amp head</label>
-                                    <input type="text" id="new-amp-model" list="amp-options"
-                                           placeholder="Pick or type a model" autocomplete="off">
+                                    <input type="text" id="new-amp-model" list="amp-options" placeholder="Pick or type a model" autocomplete="off">
                                     <datalist id="amp-options"></datalist>
                                 </div>
                                 <div class="form-row">
                                     <label for="new-cab">Cabinet</label>
-                                    <input type="text" id="new-cab" list="cab-options"
-                                           placeholder="Optional" autocomplete="off">
+                                    <input type="text" id="new-cab" list="cab-options" placeholder="Optional" autocomplete="off">
                                     <datalist id="cab-options"></datalist>
                                 </div>
                             </div>
-
                             <div class="amp-panel">
                                 <div class="panel-title">Amp controls</div>
                                 <div id="amp-knobs" class="amp-knobs"></div>
                             </div>
-
                             <div class="pedal-panel">
-                                <div class="panel-title">
-                                    Pedalboard
-                                    <span class="panel-hint">Signal chain order, guitar → amp</span>
-                                </div>
-
+                                <div class="panel-title">Pedalboard <span class="panel-hint">Signal chain order, guitar → amp</span></div>
                                 <div class="pedal-picker">
-                                    <input type="text" id="pedal-search" placeholder="Search pedals to add…"
-                                           autocomplete="off">
+                                    <input type="text" id="pedal-search" placeholder="Search pedals to add…" autocomplete="off">
                                     <div id="pedal-suggestions" class="pedal-suggestions"></div>
-                                    <button type="button" id="btn-add-custom-pedal" class="sm-btn">
-                                        + Add custom pedal
-                                    </button>
+                                    <button type="button" id="btn-add-custom-pedal" class="sm-btn">+ Custom pedal</button>
                                 </div>
-
                                 <div id="pedal-chain" class="pedal-chain"></div>
-                                <p id="pedal-empty" class="muted-note">
-                                    No pedals yet — straight into the amp.
-                                </p>
+                                <p id="pedal-empty" class="muted-note">No pedals yet — straight into the amp.</p>
                             </div>
-
                             <div class="form-row">
                                 <label for="new-rig-notes">Tone notes</label>
-                                <textarea id="new-rig-notes" rows="2"
-                                          placeholder="How to dial this in — pickup choice, picking attack, anything worth knowing."></textarea>
+                                <textarea id="new-rig-notes" rows="2" placeholder="Pickup choice, picking attack, anything worth knowing."></textarea>
                             </div>
                         </div>
-
-                        <!-- Live preview mirroring the rig inspector -->
                         <aside class="rig-preview">
-                            <div class="preview-label">LIVE PREVIEW</div>
+                            <div class="preview-label">Live preview</div>
                             <div class="preview-card">
-                                <div class="card-label">AMP HEAD</div>
+                                <div class="card-label">Amp head</div>
                                 <div id="pv-amp" class="card-title">—</div>
                                 <div id="pv-knobs" class="knobs-grid"></div>
                                 <div id="pv-cab" class="card-sub"></div>
                             </div>
                             <div class="preview-card">
-                                <div class="card-label">PEDALS</div>
-                                <div id="pv-pedals" class="pedals-list">
-                                    <span class="muted-note">No Pedals Active</span>
-                                </div>
+                                <div class="card-label">Pedals</div>
+                                <div id="pv-pedals" class="pedals-list"><span class="muted-note">No pedals active</span></div>
                             </div>
                             <div class="preview-card">
-                                <div class="card-label">TUNING</div>
+                                <div class="card-label">Tuning</div>
                                 <div id="pv-tuning" class="card-val">—</div>
-                                <div class="card-label margin-top">PRESET</div>
+                                <div class="card-label margin-top">Preset</div>
                                 <div id="pv-preset" class="card-val">—</div>
                             </div>
                         </aside>
                     </div>
                 </section>
 
-                <!-- ---------------- Step 3: score ---------------- -->
+                <!-- ---------------- Step 3: the tab ---------------- -->
                 <section id="tab-score" class="tab-content">
                     <div class="format-switch">
                         <label class="format-option">
                             <input type="radio" name="score-format" value="gp" checked>
-                            <span class="format-pill">
-                                <b>Guitar Pro file</b>
-                                <small>Best quality — real rhythms &amp; effects</small>
-                            </span>
+                            <span class="format-pill"><b>Guitar Pro file</b><small>.gp .gpx .gp5 .gp4 .gp3</small></span>
                         </label>
                         <label class="format-option">
-                            <input type="radio" name="score-format" value="alphatex">
-                            <span class="format-pill">
-                                <b>alphaTex</b>
-                                <small>Text notation with proper durations</small>
-                            </span>
-                        </label>
-                        <label class="format-option">
-                            <input type="radio" name="score-format" value="ascii">
-                            <span class="format-pill">
-                                <b>ASCII tab</b>
-                                <small>Legacy — rhythm is approximated</small>
-                            </span>
+                            <input type="radio" name="score-format" value="gplk">
+                            <span class="format-pill"><b>Write it</b><small>Simple tab editor</small></span>
                         </label>
                         <label class="format-option">
                             <input type="radio" name="score-format" value="none">
-                            <span class="format-pill">
-                                <b>Rig only</b>
-                                <small>Save the gear now, add the tab later</small>
-                            </span>
+                            <span class="format-pill"><b>Rig only</b><small>Add the tab later</small></span>
                         </label>
                     </div>
 
-                    <!-- Guitar Pro upload -->
+                    <!-- Guitar Pro upload with in-browser preview -->
                     <div class="format-pane active" data-format="gp">
-                        <div id="gp-dropzone" class="dropzone" tabindex="0" role="button"
-                             aria-label="Choose a Guitar Pro file">
-                            <div class="dropzone-icon">📄</div>
-                            <div class="dropzone-text">Drop a Guitar Pro file here, or click to browse</div>
-                            <div class="dropzone-hint">.gp3 · .gp4 · .gp5 · .gpx · .gp · .musicxml</div>
+                        <div id="gp-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Choose a Guitar Pro file">
+                            <div class="dropzone-icon"><svg><use href="#i-file"/></svg></div>
+                            <div class="dropzone-text">Drop a Guitar Pro file here, or tap to browse</div>
                             <div id="gp-file-name" class="dropzone-file">No file chosen</div>
                         </div>
-                        <input type="file" id="gp-file" accept=".gp,.gp3,.gp4,.gp5,.gpx,.musicxml,.xml" hidden>
-                        <p class="pane-hint">
-                            Multi-track files are fine — bass, drum and vocal staves are
-                            stripped on import and only guitar parts are kept.
-                        </p>
-                    </div>
-
-                    <!-- alphaTex editor -->
-                    <div class="format-pane" data-format="alphatex">
-                        <p class="pane-hint">
-                            alphaTex is AlphaTab's text format. <code>3.5.8</code> means fret 3,
-                            string 5, eighth note. Parentheses group a chord.
-                        </p>
-                        <textarea id="new-alphatex" spellcheck="false" placeholder='\title "My Song"
-\tempo 120
-.
-(3.5 3.4).8 (3.5 3.4).8 r.8 3.5.8 | 5.5.4 3.5.4 0.6.2'></textarea>
-                    </div>
-
-                    <!-- Legacy ASCII editor -->
-                    <div class="format-pane" data-format="ascii">
-                        <div class="tab-toolbar">
-                            <button type="button" id="btn-insert-bar" class="sm-btn">Insert bar (|)</button>
-                            <button type="button" id="btn-insert-template" class="sm-btn">Load blank 6-string template</button>
+                        <input type="file" id="gp-file" accept=".gp,.gp3,.gp4,.gp5,.gpx" hidden>
+                        <div id="gp-summary" class="gp-summary hidden">
+                            <div class="gp-facts" id="gp-facts"></div>
+                            <div class="gp-tracks" id="gp-tracks"></div>
+                            <div class="gp-actions">
+                                <button type="button" id="btn-gp-to-editor" class="sm-btn">Open in editor</button>
+                            </div>
                         </div>
-                        <textarea id="new-tab-text" spellcheck="false"
-                                  placeholder="Write or paste your own six-string tablature here..."></textarea>
-                        <p class="pane-hint warn">
-                            ASCII tab has no rhythm information. Notes are snapped to a 16th-note
-                            grid based on their horizontal spacing, so playback timing is an
-                            approximation.
-                        </p>
+                        <div id="gp-preview" class="tab-viewport preview-viewport hidden" aria-label="Preview"></div>
                     </div>
 
-                    <!-- Metadata-only -->
+                    <!-- Editor -->
+                    <div class="format-pane" data-format="gplk">
+                        <div class="editor" id="editor">
+                            <div class="editor-toolbar" role="toolbar" aria-label="Note duration and techniques">
+                                <div class="ed-group" id="ed-durations" aria-label="Duration">
+                                    <button type="button" data-duration="1" title="Whole">1</button>
+                                    <button type="button" data-duration="2" title="Half">½</button>
+                                    <button type="button" data-duration="4" title="Quarter">¼</button>
+                                    <button type="button" data-duration="8" title="Eighth">⅛</button>
+                                    <button type="button" data-duration="16" title="Sixteenth">16</button>
+                                    <button type="button" data-duration="32" title="Thirty-second">32</button>
+                                    <button type="button" data-dot title="Dotted (.)">•</button>
+                                </div>
+                                <div class="ed-group" id="ed-techniques" aria-label="Techniques">
+                                    <button type="button" data-tech="legato" title="Hammer-on / pull-off (H)">H/P</button>
+                                    <button type="button" data-tech="slide" title="Slide (S)">/</button>
+                                    <button type="button" data-tech="bend" title="Bend, full (B)">⤴</button>
+                                    <button type="button" data-tech="vibrato" title="Vibrato (V)">~</button>
+                                    <button type="button" data-tech="palmMute" title="Palm mute (P)">PM</button>
+                                    <button type="button" data-tech="dead" title="Dead note (X)">x</button>
+                                    <button type="button" data-tech="harmonic" title="Natural harmonic (N)">◇</button>
+                                    <button type="button" data-tech="tie" title="Tie to previous (T)">⌒</button>
+                                </div>
+                                <div class="ed-group" aria-label="Measures">
+                                    <button type="button" id="ed-add-beat" title="Insert beat (Insert)">+ beat</button>
+                                    <button type="button" id="ed-del-beat" title="Delete beat (Shift+Delete)">− beat</button>
+                                    <button type="button" id="ed-add-bar" title="Add measure after (Ctrl+Enter)">+ bar</button>
+                                    <button type="button" id="ed-del-bar" title="Delete measure">− bar</button>
+                                </div>
+                            </div>
+                            <div id="editor-viewport" class="tab-viewport editor-viewport" tabindex="0" aria-label="Tab editor"></div>
+                            <div class="editor-status">
+                                <span id="ed-position">Bar 1 · beat 1 · string 1</span>
+                                <span id="ed-fill" class="ed-fill"></span>
+                                <button type="button" id="ed-play" class="sm-btn">▶ Listen</button>
+                            </div>
+                            <div class="editor-keypad" id="editor-keypad" aria-label="Fret keypad">
+                                <button type="button" data-key="1">1</button><button type="button" data-key="2">2</button><button type="button" data-key="3">3</button>
+                                <button type="button" data-key="4">4</button><button type="button" data-key="5">5</button><button type="button" data-key="6">6</button>
+                                <button type="button" data-key="7">7</button><button type="button" data-key="8">8</button><button type="button" data-key="9">9</button>
+                                <button type="button" data-key="0">0</button><button type="button" data-key="x">x</button><button type="button" data-key="Backspace" aria-label="Delete note">⌫</button>
+                                <button type="button" data-key="ArrowLeft" aria-label="Previous beat">←</button><button type="button" data-key="ArrowUp" aria-label="Higher string">↑</button>
+                                <button type="button" data-key="ArrowDown" aria-label="Lower string">↓</button><button type="button" data-key="ArrowRight" aria-label="Next beat">→</button>
+                            </div>
+                            <p class="pane-hint">Tap a spot on the tab, then type a fret (two digits for 10–24). Arrows move, Delete clears, x is a dead note.</p>
+                        </div>
+                    </div>
+
                     <div class="format-pane" data-format="none">
                         <div class="rig-only-note">
-                            <div class="dropzone-icon">🎛</div>
                             <h3>Save the rig on its own</h3>
-                            <p>
-                                The song goes into the directory with its full amp and pedal
-                                settings and a <b>Needs score</b> badge. Attach a Guitar Pro
-                                file to it whenever you have one.
-                            </p>
+                            <p>The song goes into the directory with its amp and pedal settings and a <b>Needs score</b> badge. Attach a Guitar Pro file whenever you have one.</p>
                         </div>
                     </div>
                 </section>
@@ -450,7 +455,7 @@
             <div class="modal-footer">
                 <div id="form-error" class="form-error hidden" role="alert"></div>
                 <div class="footer-actions">
-                    <button type="button" id="btn-cancel-modal">Cancel</button>
+                    <button type="button" id="btn-cancel-modal" class="btn-plain">Cancel</button>
                     <button type="button" id="btn-prev-step" class="btn-ghost" disabled>← Back</button>
                     <button type="button" id="btn-next-step" class="btn-ghost">Next →</button>
                     <button type="button" id="btn-submit-song" class="btn-accent">Save song</button>

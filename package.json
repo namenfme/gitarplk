@@ -1,7 +1,7 @@
 {
   "name": "gitarplk",
   "version": "1.0.0",
-  "description": "Minimalist guitar tablature player and editor",
+  "description": "Guitar tablature player and editor with its own tab engine",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
@@ -14,11 +14,11 @@
     "verify:ui": "node scripts/verify-ui.mjs"
   },
   "dependencies": {
-    "@coderline/alphatab": "^1.8.4",
     "express": "^4.18.2",
     "multer": "^2.3.0"
   },
   "devDependencies": {
-    "playwright": "^1.63.0"
+    "playwright": "^1.63.0",
+    "@coderline/alphatab": "^1.8.4"
   }
 }

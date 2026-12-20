@@ -1,62 +1,41 @@
 /**
- * Mobile layout audit: screenshots + automated checks on phone viewports.
- * Run with: npm run verify:mobile   (server must be running on :3000)
+ * Mobile check: layout audit, playback and gestures on phone viewports.
+ * Run with: npm run verify:mobile   (starts its own server on a temp copy of data/)
  *
- * Devices: iPhone 13 (390x844) and Pixel 7 (412x915), portrait and landscape.
- * Screens: song list drawer, a rig-only song, a song with a score, the three
- * Add Song steps, the mixer drawer, and the transport bar.
+ * Devices, portrait and landscape: a 360x740 Android, iPhone SE (375x667),
+ * iPhone 13 (390x844) and Pixel 7 (412x915).
+ * Screens: song list drawer, a rig-only song, a song with a tab (idle and
+ * playing), the transport's "more" sheet, the mixer drawer, the three Add
+ * Song steps and the editor with its keypad.
  *
  * Checks, per screen:
  *   - no horizontal page scroll
  *   - every visible tap target is at least 44x44 CSS px
  *   - text inputs are at least 16px (smaller makes iOS Safari zoom on focus)
  *   - an open modal fits the viewport and its footer buttons are reachable
- *   - the score viewport is not covered by the transport bar
- * plus static checks that the page opts into safe-area insets.
+ *   - the tab viewport is not covered by the transport bar
+ * and per device: audio starts on the first tap, notes play, the cursor
+ * keeps time, only visible systems are drawn, pinch zooms, swipe seeks,
+ * long-press selects a loop; plus static checks for safe-area insets.
  *
  * Screenshots go to scripts/screenshot-<device>-<orientation>-<screen>.png
- * (git-ignored). A throwaway alphaTex song is created and deleted again.
+ * (git-ignored).
  */
 import fs from 'node:fs';
 import { chromium, devices } from 'playwright';
+import { createChecks, startServer, timingScore, postJson, RIG, FIXTURES, BROWSER_ARGS } from './lib/harness.mjs';
 
-const BASE = 'http://localhost:3000';
 const MIN_TAP = 44;
 const MIN_INPUT_FONT = 16;
 
-const results = [];
-const check = (name, ok, detail = '') => {
-  results.push({ name, ok });
-  if (!ok || process.env.VERBOSE) {
-    console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? `  (${detail})` : ''}`);
-  }
-};
+const { check, summary } = createChecks({ quiet: true });
 
 const DEVICES = [
+  ['android360', { ...devices['Galaxy S9+'], viewport: { width: 360, height: 740 } }],
+  ['iphoneSE', devices['iPhone SE']],
   ['iphone13', devices['iPhone 13']],
   ['pixel7', devices['Pixel 7']],
 ];
-
-const FIXTURE = {
-  title: `Mobile Fixture ${Date.now()}`,
-  artist: 'GITARPLK Test Harness',
-  album: 'Fixture Album',
-  year: 2024,
-  bpm: 120,
-  difficulty: 'Beginner',
-  rig: {
-    preset: 'Test Preset',
-    guitar: 'Test Guitar',
-    amp: { model: 'Test Amp', settings: { Gain: 7, Bass: 6, Mid: 4, Treble: 8 } },
-    cab: 'Test 4x12',
-    pedals: [{ model: 'Test Overdrive', type: 'Overdrive', settings: { Drive: '6' } }],
-    notes: 'Fixture created by verify-mobile.mjs.',
-  },
-  source: {
-    format: 'alphatex',
-    data: '\\title "Scale Exercise"\n\\tempo 120\n.\n0.6.4 2.6.4 3.6.4 5.6.4 | 0.5.4 2.5.4 3.5.4 5.5.4 |\n0.4.4 2.4.4 3.4.4 5.4.4 | 0.3.4 2.3.4 4.3.4 5.3.4 |',
-  },
-};
 
 /* ------------------------------------------------------------------ *
  * Static checks
@@ -64,15 +43,15 @@ const FIXTURE = {
 
 const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
+
 check('viewport meta opts into viewport-fit=cover', /viewport-fit=cover/.test(html));
 check('styles use env(safe-area-inset-bottom)', /env\(safe-area-inset-bottom/.test(css));
 check('styles use env(safe-area-inset-left/right)', /env\(safe-area-inset-(left|right)/.test(css));
 
 /* ------------------------------------------------------------------ *
- * In-page measurements
+ * Layout audit, run inside the page
  * ------------------------------------------------------------------ */
 
-/** Runs in the page: returns every layout problem on the current screen. */
 function audit({ MIN_TAP, MIN_INPUT_FONT }) {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -120,8 +99,8 @@ function audit({ MIN_TAP, MIN_INPUT_FONT }) {
   }
 
   // Controls that are only partly on screen (cut off at an edge). Items in a
-  // horizontal scroller (the artist chip row) are meant to peek in.
-  const inHorizontalScroller = (el) => Boolean(el.closest('.artist-filters, .rig-inspector'));
+  // horizontal scroller (artist chips, rig cards, editor toolbar) are meant to peek in.
+  const inHorizontalScroller = (el) => Boolean(el.closest('.artist-filters, .rig-inspector, .editor-toolbar'));
   for (const el of targets) {
     if (!isShown(el) || inHorizontalScroller(el)) continue;
     const r = el.getBoundingClientRect();
@@ -194,19 +173,67 @@ function audit({ MIN_TAP, MIN_INPUT_FONT }) {
 }
 
 /* ------------------------------------------------------------------ *
+ * Gestures, fired as touch pointer events on the tab viewport.
+ * ------------------------------------------------------------------ */
+
+function touchGesture({ kind }) {
+  const vp = document.querySelector('#tab-viewport');
+  const r = vp.getBoundingClientRect();
+  const cx = r.left + r.width / 2;
+  const cy = r.top + Math.min(r.height / 2, 200);
+  const fire = (type, id, x, y) =>
+    vp.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', clientX: x, clientY: y, bubbles: true, isPrimary: id === 1 }));
+  return new Promise((resolve) => {
+    if (kind === 'pinch') {
+      fire('pointerdown', 1, cx - 40, cy);
+      fire('pointerdown', 2, cx + 40, cy);
+      let step = 0;
+      const tick = () => {
+        step++;
+        fire('pointermove', 1, cx - 40 - step * 6, cy);
+        fire('pointermove', 2, cx + 40 + step * 6, cy);
+        if (step < 10) return requestAnimationFrame(tick);
+        fire('pointerup', 1, cx - 100, cy);
+        fire('pointerup', 2, cx + 100, cy);
+        setTimeout(resolve, 100);
+      };
+      requestAnimationFrame(tick);
+    } else if (kind === 'swipe-left') {
+      fire('pointerdown', 1, cx + 100, cy);
+      fire('pointermove', 1, cx, cy + 4);
+      fire('pointerup', 1, cx - 100, cy + 6);
+      setTimeout(resolve, 100);
+    } else if (kind === 'long-press') {
+      fire('pointerdown', 1, cx, cy);
+      setTimeout(() => {
+        fire('pointerup', 1, cx, cy);
+        resolve();
+      }, 650);
+    }
+  });
+}
+
+/* ------------------------------------------------------------------ *
  * Run
  * ------------------------------------------------------------------ */
 
-const created = await fetch(`${BASE}/api/songs`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(FIXTURE),
-}).then((r) => r.json());
-check('fixture song created via API', Boolean(created.id), `id=${created.id}`);
+const server = await startServer();
+const { base } = server;
+const created = await postJson(base, '/api/songs', {
+  title: 'Mobile Fixture',
+  artist: 'GITARPLK Test Harness',
+  album: 'Fixture Album',
+  year: 2024,
+  bpm: 120,
+  difficulty: 'Beginner',
+  rig: RIG,
+  source: { format: 'gplk', data: timingScore({ bpm: 120, bars: 24 }) },
+});
+check('fixture song created via API', Boolean(created.body.id), `id=${created.body.id}`);
 
 let browser;
 try {
-  browser = await chromium.launch();
+  browser = await chromium.launch({ args: BROWSER_ARGS });
 
   for (const [deviceName, descriptor] of DEVICES) {
     for (const orientation of ['portrait', 'landscape']) {
@@ -236,8 +263,9 @@ try {
         check(`${where}: modal fits`, p.modal.length === 0, p.modal.join(', '));
         check(`${where}: no overlaps`, p.overlap.length === 0, p.overlap.join(', '));
       };
+      const player = (expr) => page.evaluate(`(() => { const g = window.__gitarplk; return ${expr}; })()`);
 
-      await page.goto(BASE, { waitUntil: 'networkidle' });
+      await page.goto(base, { waitUntil: 'networkidle' });
       await page.waitForSelector('#song-list li');
       await page.waitForTimeout(300);
 
@@ -256,20 +284,58 @@ try {
       // Song with a score
       await page.tap('#btn-toggle-sidebar');
       await page.waitForTimeout(350);
-      await page.fill('#song-search', FIXTURE.title);
+      await page.fill('#song-search', 'Mobile Fixture');
       await page.waitForTimeout(200);
       await page.locator('#song-list li').first().tap();
-      await page.waitForFunction(
-        () => document.querySelector('#alphatab-surface').querySelectorAll('canvas, svg').length > 0,
-        null,
-        { timeout: 30000 }
-      );
-      await page.waitForFunction(() => !document.querySelector('#tp-play-pause').disabled, null, { timeout: 60000 });
-      await page.waitForTimeout(500);
+      await page.waitForFunction(() => window.__gitarplk.player.state === 'ready', null, { timeout: 15000 });
+      await page.waitForTimeout(300);
+      check(`${tag}: tab renders`, (await page.locator('#tab-viewport canvas.tab-system').count()) > 0);
+      const live = await player('[g.renderer.liveSystemCount, g.renderer.systems.length]');
+      check(`${tag}: only visible systems are drawn`, live[0] < live[1], `${live[0]} of ${live[1]} systems live`);
       await inspect('tab');
 
-      // Transport bar close-up
+      // Play: first tap unlocks audio (iOS rule), sound and cursor follow.
+      await page.tap('#tp-play-pause');
+      await page.waitForFunction(() => window.__gitarplk.player.state === 'playing', null, { timeout: 15000 });
+      const t0 = await player('[g.player.currentTime, performance.now()]');
+      await page.waitForTimeout(2200);
+      const t1 = await player('[g.player.currentTime, performance.now(), g.audio.stats.notes, g.renderer.highlight && g.renderer.highlight.mi, g.player.wakeLockActive, g.audio.context.state]');
+      const pace = (t1[0] - t0[0]) / ((t1[1] - t0[1]) / 1000);
+      check(`${tag}: audio context running after tap`, t1[5] === 'running', t1[5]);
+      check(`${tag}: notes play`, t1[2] > 0, `${t1[2]} notes`);
+      check(`${tag}: cursor keeps time`, Math.abs(pace - 1) < 0.06 && t1[3] === Math.floor(t1[0] / 2), `pace ${pace.toFixed(3)}, bar ${t1[3]} at ${t1[0].toFixed(2)}s`);
+      await inspect('playing');
       await page.locator('#transport-bar').screenshot({ path: `scripts/screenshot-${tag}-transport.png` });
+      await page.tap('#tp-play-pause');
+
+      // More sheet (speed, count-in, zoom)
+      if (await page.locator('#tp-more').isVisible()) {
+        await page.tap('#tp-more');
+        await page.waitForTimeout(200);
+        check(`${tag}: more sheet opens`, await page.locator('#tp-extra').isVisible());
+        await inspect('more');
+        await page.tap('#tp-speed-down');
+        check(`${tag}: speed − in sheet`, (await page.locator('#tp-speed-label').textContent()) === '95%');
+        await page.tap('#tp-speed-up');
+        await page.tap('#tp-more');
+      }
+
+      // Gestures
+      const z0 = await player('g.renderer.zoom');
+      await page.evaluate(touchGesture, { kind: 'pinch' });
+      await page.waitForTimeout(150);
+      const z1 = await player('g.renderer.zoom');
+      check(`${tag}: pinch zooms the tab`, z1 > z0 * 1.2, `${z0} -> ${z1.toFixed(2)}`);
+      await page.evaluate(() => window.__gitarplk.player.setZoom(1));
+      await page.evaluate(() => window.__gitarplk.player.seek(0));
+      await page.evaluate(touchGesture, { kind: 'swipe-left' });
+      await page.waitForTimeout(150);
+      const swiped = await player('g.player.currentTime');
+      check(`${tag}: swipe moves forward a measure`, swiped >= 2 && swiped < 4.01, `t=${swiped.toFixed(2)}s`);
+      await page.evaluate(touchGesture, { kind: 'long-press' });
+      const sel = await player('g.player.selection && g.player.loopEnabled');
+      check(`${tag}: long-press selects a measure to loop`, Boolean(sel));
+      await page.evaluate(() => window.__gitarplk.player.clearSelection());
 
       // Mixer drawer
       await page.tap('#btn-toggle-mixer');
@@ -278,10 +344,13 @@ try {
       await page.tap('#btn-toggle-mixer');
       await page.waitForTimeout(350);
 
-      // Add Song, all three steps
+      // Add Song: all three steps, GP import and the editor keypad
       await page.tap('#btn-open-modal');
       await page.waitForTimeout(300);
       await inspect('add-1-song');
+      await page.setInputFiles('#gp-file', `${FIXTURES}/gp5-effects.gp5`);
+      await page.waitForFunction(() => document.querySelector('#gp-file-name').classList.contains('has-file'), null, { timeout: 10000 });
+      check(`${tag}: GP import fills the form`, Number(await page.inputValue('#new-bpm')) > 0);
       await page.locator('.step-item[data-tab="tab-rig"]').tap();
       await page.waitForTimeout(250);
       await page.fill('#pedal-search', 'RAT');
@@ -293,7 +362,14 @@ try {
       await inspect('add-2-rig-pedal');
       await page.locator('.step-item[data-tab="tab-score"]').tap();
       await page.waitForTimeout(250);
+      check(`${tag}: GP preview renders`, (await page.locator('#gp-preview canvas').count()) > 0);
       await inspect('add-3-score');
+      await page.locator('label.format-option:has(input[value="gplk"])').tap();
+      await page.waitForTimeout(300);
+      for (const key of ['3', 'ArrowRight', '5']) await page.locator(`#editor-keypad [data-key="${key}"]`).tap();
+      check(`${tag}: keypad enters frets`, /beat 2/.test(await page.locator('#ed-position').textContent()));
+      await page.locator('#editor-keypad').scrollIntoViewIfNeeded();
+      await inspect('add-3-editor');
       await page.tap('#btn-close-modal');
 
       check(`${tag}: no page errors`, errors.length === 0, errors.slice(0, 2).join(' | '));
@@ -302,9 +378,7 @@ try {
   }
 } finally {
   if (browser) await browser.close();
-  if (created.id) await fetch(`${BASE}/api/songs/${created.id}`, { method: 'DELETE' }).catch(() => {});
+  await server.stop();
 }
 
-const failed = results.filter((r) => !r.ok);
-console.log(`\n${results.length - failed.length}/${results.length} checks passed.`);
-process.exit(failed.length === 0 ? 0 : 1);
+process.exit(summary() ? 0 : 1);

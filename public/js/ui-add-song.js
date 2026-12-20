@@ -1,9 +1,16 @@
 /**
  * "Add Song" dashboard.
  *
- * A three-step form - song details, rig, score file - over one song record.
- * It owns the whole modal: step navigation, the rig editor (amp controls and
+ * A three-step form - song details, rig, tab - over one song record. It owns
+ * the whole modal: step navigation, the rig editor (amp controls and
  * pedalboard), the live rig preview, validation, and the POST to /api/songs.
+ *
+ * The tab comes from one of:
+ *   - a Guitar Pro file, parsed right here in the browser: title, artist,
+ *     tempo, tuning, capo and tracks are filled in, and the first bars are
+ *     previewed before anything is uploaded
+ *   - the built-in editor, saved as GITARPLK's own 'gplk' JSON score
+ *   - nothing ("rig only")
  *
  * Guitar only. There is no instrument picker, and the tuning list contains
  * only six- to eight-string guitar tunings, so a bass or drum part cannot be
@@ -13,17 +20,35 @@
  * /api/rig/catalog so the form and the server agree on one vocabulary.
  */
 
+import { parseGuitarPro } from '../engine/parser-gp.js';
+import { TabRenderer } from '../engine/renderer.js';
+import { TabEditor } from '../engine/editor.js';
+import { Player } from '../engine/player.js';
+import { serializeSong, midiToName, nameToMidi, buildTimeline, STANDARD_TUNING } from '../engine/model.js';
+import { partitionTracks } from './guitar-tracks.js';
+import { formatTime } from './ui-transport.js';
+
 const STEPS = ['tab-info', 'tab-rig', 'tab-score'];
+const QUICK_IMPORT_TEXT = 'Drop .gp / .gpx / .gp5 / .gp4 / .gp3 here — title, artist, tempo, tuning and tracks are filled in for you.';
 
 export class AddSongDashboard {
   /**
    * @param {object} options
    * @param {() => Promise<void>} options.onSaved - called after a successful save
    * @param {() => string[]} options.getArtists - existing artists, for autocomplete
+   * @param {import('../engine/audio.js').GuitarAudio} [options.audio] - shared synth for "Listen"
    */
-  constructor({ onSaved, getArtists }) {
+  constructor({ onSaved, getArtists, audio }) {
     this.onSaved = onSaved;
     this.getArtists = getArtists || (() => []);
+    this.audio = audio;
+    this.gpFileObject = null; // the chosen Guitar Pro File
+    this.gpSong = null; // its parsed model
+    this.gpGuitars = [];
+    this.autoFilled = new Set(); // fields last written by the importer
+    this.previewRenderer = null;
+    this.editor = null;
+    this.editorPlayer = null;
 
     this.catalog = null;
     this.pedals = []; // the chain being edited: { model, type, settings: [{knob, value}] }
@@ -69,8 +94,13 @@ export class AddSongDashboard {
       gpDropzone: document.getElementById('gp-dropzone'),
       gpFile: document.getElementById('gp-file'),
       gpFileName: document.getElementById('gp-file-name'),
-      alphatex: document.getElementById('new-alphatex'),
-      asciiTab: document.getElementById('new-tab-text'),
+      gpSummary: document.getElementById('gp-summary'),
+      gpFacts: document.getElementById('gp-facts'),
+      gpTracks: document.getElementById('gp-tracks'),
+      gpPreview: document.getElementById('gp-preview'),
+      gpToEditor: document.getElementById('btn-gp-to-editor'),
+      quickImport: document.getElementById('quick-import'),
+      quickImportText: document.getElementById('quick-import-text'),
 
       pvAmp: document.getElementById('pv-amp'),
       pvKnobs: document.getElementById('pv-knobs'),
@@ -213,56 +243,219 @@ export class AddSongDashboard {
     const { els } = this;
 
     document.querySelectorAll('input[name="score-format"]').forEach((radio) => {
-      radio.addEventListener('change', () => {
-        document.querySelectorAll('.format-pane').forEach((pane) => {
-          pane.classList.toggle('active', pane.dataset.format === radio.value);
-        });
-        this._clearError();
+      radio.addEventListener('change', () => this._showFormat(radio.value));
+    });
+
+    const browse = () => els.gpFile.click();
+    for (const zone of [els.gpDropzone, els.quickImport]) {
+      zone.addEventListener('click', browse);
+      zone.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          browse();
+        }
       });
-    });
-
-    els.gpDropzone.addEventListener('click', () => els.gpFile.click());
-    els.gpDropzone.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        els.gpFile.click();
-      }
-    });
-    els.gpDropzone.addEventListener('dragover', (e) => {
+    }
+    // Dropping a file anywhere on the modal imports it.
+    const setDragging = (on) => {
+      els.gpDropzone.classList.toggle('dragging', on);
+      els.quickImport.classList.toggle('dragging', on);
+    };
+    els.modal.addEventListener('dragover', (e) => {
+      if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
       e.preventDefault();
-      els.gpDropzone.classList.add('dragging');
+      setDragging(true);
     });
-    els.gpDropzone.addEventListener('dragleave', () =>
-      els.gpDropzone.classList.remove('dragging')
-    );
-    els.gpDropzone.addEventListener('drop', (e) => {
+    els.modal.addEventListener('dragleave', (e) => {
+      if (!els.modal.contains(e.relatedTarget)) setDragging(false);
+    });
+    els.modal.addEventListener('drop', (e) => {
+      if (!e.dataTransfer || !e.dataTransfer.files.length) return;
       e.preventDefault();
-      els.gpDropzone.classList.remove('dragging');
-      if (e.dataTransfer.files.length) {
-        els.gpFile.files = e.dataTransfer.files;
-        this._showChosenFile();
-      }
+      setDragging(false);
+      this.importFile(e.dataTransfer.files[0]);
     });
-    els.gpFile.addEventListener('change', () => this._showChosenFile());
-
-    document.getElementById('btn-insert-template').addEventListener('click', () => {
-      const line = '-'.repeat(33);
-      els.asciiTab.value = ['e', 'B', 'G', 'D', 'A', 'E']
-        .map((string) => `${string}|${line}|${line}|`)
-        .join('\n');
+    els.gpFile.addEventListener('change', () => {
+      if (els.gpFile.files.length) this.importFile(els.gpFile.files[0]);
     });
 
-    document.getElementById('btn-insert-bar').addEventListener('click', () => {
-      els.asciiTab.value += '|\n';
+    els.gpToEditor.addEventListener('click', () => {
+      if (!this.gpSong) return;
+      const editor = this._ensureEditor();
+      editor.load(this.gpSong, this.gpGuitars[0] ?? 0);
+      document.querySelector('input[name="score-format"][value="gplk"]').checked = true;
+      this._showFormat('gplk');
+    });
+
+    // Keep the editor in step with the tuning and tempo of step 1.
+    els.tuning.addEventListener('change', () => {
+      if (this.editor && this.editor.song) this.editor.setTuning(this._tuningMidis());
+    });
+    els.bpm.addEventListener('change', () => {
+      if (this.editor && this.editor.song) this.editor.setTempo(Number(els.bpm.value) || 120);
     });
   }
 
-  _showChosenFile() {
-    const { gpFile, gpFileName } = this.els;
-    const chosen = gpFile.files.length ? gpFile.files[0].name : null;
-    gpFileName.textContent = chosen || 'No file chosen';
-    gpFileName.classList.toggle('has-file', Boolean(chosen));
+  _showFormat(format) {
+    document.querySelectorAll('.format-pane').forEach((pane) => {
+      pane.classList.toggle('active', pane.dataset.format === format);
+    });
+    if (format === 'gplk') {
+      const editor = this._ensureEditor();
+      if (!editor.song) {
+        editor.newSong({
+          title: this.els.title.value.trim(),
+          artist: this.els.artist.value.trim(),
+          tempo: Number(this.els.bpm.value) || 120,
+          strings: this._tuningMidis(),
+        });
+      }
+      requestAnimationFrame(() => {
+        editor.renderer.relayout();
+        editor._showCaret();
+      });
+    }
+    if (format === 'gp' && this.previewRenderer) requestAnimationFrame(() => this.previewRenderer.relayout());
     this._clearError();
+  }
+
+  /** Open-string MIDI pitches (high → low) of the tuning picked in step 1. */
+  _tuningMidis() {
+    const tuning = this._selectedTuning();
+    const midis = tuning ? tuning.pitches.map(nameToMidi).filter((m) => m !== null) : [];
+    return midis.length >= 6 ? midis : STANDARD_TUNING.slice();
+  }
+
+  _ensureEditor() {
+    if (this.editor) return this.editor;
+    this.editor = new TabEditor({
+      viewport: document.getElementById('editor-viewport'),
+      toolbar: document.querySelector('.editor-toolbar'),
+      keypad: document.getElementById('editor-keypad'),
+      position: document.getElementById('ed-position'),
+      fill: document.getElementById('ed-fill'),
+    });
+    const listen = document.getElementById('ed-play');
+    listen.addEventListener('click', () => {
+      if (!this.audio || !this.editor.song) return;
+      if (!this.editorPlayer) {
+        this.editorPlayer = new Player({ renderer: this.editor.renderer, audio: this.audio });
+        this.editorPlayer.on('state', (state) => {
+          listen.textContent = state === 'playing' ? '■ Stop' : '▶ Listen';
+          if (state === 'ready') this.editor._showCaret();
+        });
+      }
+      const p = this.editorPlayer;
+      if (p.state === 'playing') {
+        p.stop();
+        return;
+      }
+      const { mi, bi } = this.editor.caret;
+      const top = this.editor.els.viewport.scrollTop;
+      p.load(this.editor.song);
+      this.editor.els.viewport.scrollTop = top;
+      p.playFrom(mi, bi);
+    });
+    return this.editor;
+  }
+
+  /** Parses a Guitar Pro file in the browser and fills the form from it. */
+  async importFile(file) {
+    const { els } = this;
+    this._clearError();
+    els.gpFileName.textContent = `Reading ${file.name}…`;
+    try {
+      const song = await parseGuitarPro(await file.arrayBuffer());
+      const { guitars, rejected } = partitionTracks(song);
+      if (!guitars.length) throw new Error('it has no guitar part (bass, drums and other parts are not supported)');
+      this.gpFileObject = file;
+      this.gpSong = song;
+      this.gpGuitars = guitars.map((t) => song.tracks.indexOf(t));
+      this._autofill(song, song.tracks[this.gpGuitars[0]]);
+      this._renderGpSummary(song, rejected);
+      this._renderPreview(song, this.gpGuitars[0]);
+
+      document.querySelector('input[name="score-format"][value="gp"]').checked = true;
+      this._showFormat('gp');
+      els.gpFileName.textContent = file.name;
+      els.gpFileName.classList.add('has-file');
+      els.quickImport.classList.add('has-file');
+      els.quickImportText.textContent = `${file.name} — ${this.gpGuitars.length} guitar part${this.gpGuitars.length === 1 ? '' : 's'}, ${song.masterBars.length} bars. Check the details below; the preview is in step 3.`;
+    } catch (error) {
+      this.gpFileObject = null;
+      this.gpSong = null;
+      els.gpFileName.textContent = 'No file chosen';
+      els.gpFileName.classList.remove('has-file');
+      els.quickImport.classList.remove('has-file');
+      els.gpSummary.classList.add('hidden');
+      els.gpPreview.classList.add('hidden');
+      this._showError(`Could not read ${file.name}: ${error.message}`);
+    }
+  }
+
+  /** Fills empty (or previously auto-filled) fields from the file. */
+  _autofill(song, track) {
+    const { els } = this;
+    const fill = (input, value) => {
+      if (value === undefined || value === null || value === '') return;
+      if (input.value.trim() && !this.autoFilled.has(input)) return;
+      input.value = String(value);
+      this.autoFilled.add(input);
+    };
+    fill(els.title, song.title);
+    fill(els.artist, song.artist);
+    fill(els.album, song.album);
+    // Number fields always carry a default, so these follow the file.
+    els.bpm.value = String(Math.round(song.tempo));
+    els.capo.value = String(track.capo || 0);
+
+    // Tuning: match a catalog entry by pitch, else add the file's own.
+    const names = track.strings.map(midiToName);
+    const tunings = this.catalog.tunings;
+    let index = tunings.findIndex(
+      (t) => t.pitches.length === names.length && t.pitches.every((p, i) => nameToMidi(p) === track.strings[i])
+    );
+    if (index < 0) {
+      const label = names.slice().reverse().map((n) => n.replace(/-?\d+$/, '')).join(' ');
+      tunings.push({ name: `From file (${label})`, pitches: names, custom: true });
+      index = tunings.length - 1;
+      const option = document.createElement('option');
+      option.value = String(index);
+      option.textContent = tunings[index].name;
+      els.tuning.appendChild(option);
+    }
+    els.tuning.value = String(index);
+    els.tuningPreview.textContent = tunings[index].pitches.join(' ');
+    if (!els.presetName.value.trim() && song.artist) els.presetName.value = `${song.artist} tone`;
+    this._refreshPreview();
+  }
+
+  _renderGpSummary(song, rejected) {
+    const { els } = this;
+    const facts = [
+      ['Format', { gp345: 'Guitar Pro 3–5', gpx: 'Guitar Pro 6', gp7: 'Guitar Pro 7+' }[song.sourceFormat] || 'Guitar Pro'],
+      ['Bars', song.masterBars.length],
+      ['Tempo', `${Math.round(song.tempo)} BPM`],
+      ['Length', formatTime(buildTimeline(song).duration)],
+    ];
+    els.gpFacts.innerHTML = facts
+      .map(([k, v]) => `<div><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`)
+      .join('');
+    const rows = song.tracks.map((track, i) => {
+      const kept = this.gpGuitars.includes(i);
+      const reason = kept ? '' : (rejected.find((r) => r.name === track.name) || {}).reason || 'not a guitar';
+      return `<li class="${kept ? 'kept' : 'dropped'}"><span>${escapeHtml(track.name || `Track ${i + 1}`)}</span><small>${kept ? `${track.strings.length} strings` : `skipped: ${escapeHtml(reason)}`}</small></li>`;
+    });
+    els.gpTracks.innerHTML = `<ul>${rows.join('')}</ul>`;
+    els.gpSummary.classList.remove('hidden');
+  }
+
+  _renderPreview(song, trackIndex) {
+    const { els } = this;
+    els.gpPreview.classList.remove('hidden');
+    if (!this.previewRenderer) this.previewRenderer = new TabRenderer(els.gpPreview, { maxMeasures: 12 });
+    this.previewRenderer.setSong(song, trackIndex);
+    els.gpPreview.scrollTop = 0;
   }
 
   /* ------------------------------------------------------------------ *
@@ -480,6 +673,7 @@ export class AddSongDashboard {
 
   close() {
     this.els.modal.classList.add('hidden');
+    if (this.editorPlayer) this.editorPlayer.stop({ silent: true });
     this._clearError();
   }
 
@@ -488,10 +682,11 @@ export class AddSongDashboard {
     [
       els.artist, els.title, els.album, els.year,
       els.presetName, els.guitarModel, els.ampModel, els.cab,
-      els.rigNotes, els.alphatex, els.asciiTab, els.pedalSearch,
+      els.rigNotes, els.pedalSearch,
     ].forEach((input) => {
       input.value = '';
     });
+    this.autoFilled.clear();
 
     els.bpm.value = '120';
     els.capo.value = '0';
@@ -499,7 +694,21 @@ export class AddSongDashboard {
     els.tuning.selectedIndex = 0;
     els.tuningPreview.textContent = (this._selectedTuning() || { pitches: [] }).pitches.join(' ');
     els.gpFile.value = '';
-    this._showChosenFile();
+    this.gpFileObject = null;
+    this.gpSong = null;
+    els.gpFileName.textContent = 'No file chosen';
+    els.gpFileName.classList.remove('has-file');
+    els.quickImport.classList.remove('has-file');
+    els.quickImportText.textContent = QUICK_IMPORT_TEXT;
+    els.gpSummary.classList.add('hidden');
+    els.gpPreview.classList.add('hidden');
+    if (this.editorPlayer) this.editorPlayer.stop({ silent: true });
+    if (this.editor) this.editor.song = null;
+    // Drop tunings that only existed for the last imported file.
+    this.catalog.tunings = this.catalog.tunings.filter((t) => !t.custom);
+    [...els.tuning.options].forEach((o) => {
+      if (Number(o.value) >= this.catalog.tunings.length) o.remove();
+    });
 
     document.querySelector('input[name="score-format"][value="gp"]').checked = true;
     document.querySelectorAll('.format-pane').forEach((pane) => {
@@ -581,33 +790,27 @@ export class AddSongDashboard {
     let request;
 
     if (format === 'gp') {
-      if (!this.els.gpFile.files.length) {
+      if (!this.gpFileObject) {
         this._goToStep(2);
         return this._showError('Choose a Guitar Pro file, or switch to "Rig only" to save the gear on its own.');
       }
       const body = new FormData();
-      body.append('score', this.els.gpFile.files[0]);
+      body.append('score', this.gpFileObject);
       body.append('meta', JSON.stringify(meta));
       request = { method: 'POST', body };
     } else {
       const payload = { ...meta, source: { format } };
-
-      if (format === 'alphatex') {
-        const tex = this.els.alphatex.value;
-        if (!tex.trim()) {
+      if (format === 'gplk') {
+        if (!this.editor || !this.editor.song || this.editor.noteCount === 0) {
           this._goToStep(2);
-          return this._showError('The alphaTex editor is empty.');
+          return this._showError('The editor has no notes yet — tap the tab and type a fret number.');
         }
-        payload.source.data = tex;
-      } else if (format === 'ascii') {
-        const tab = this.els.asciiTab.value;
-        if (!tab.trim()) {
-          this._goToStep(2);
-          return this._showError('The tablature editor is empty.');
-        }
-        payload.tab = tab;
+        const song = this.editor.song;
+        song.title = meta.title;
+        song.artist = meta.artist;
+        song.tempo = meta.bpm;
+        payload.source.data = serializeSong(song);
       }
-
       request = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -618,13 +821,13 @@ export class AddSongDashboard {
     this._setSaving(true);
     try {
       const response = await fetch('/api/songs', request);
+      const body = await response.json().catch(() => ({}));
       if (!response.ok) {
-        const body = await response.json().catch(() => ({}));
         return this._showError(body.error || `Save failed (${response.status})`);
       }
       this._reset();
       this.close();
-      await this.onSaved();
+      await this.onSaved(body);
     } catch (error) {
       this._showError(`Save failed: ${error.message}`);
     } finally {
