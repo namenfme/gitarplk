@@ -18,7 +18,16 @@ const scoresDir = path.join(dataDir, 'scores');
 fs.mkdirSync(scoresDir, { recursive: true });
 
 app.use(express.json({ limit: '10mb' }));
-app.use(express.static(path.join(__dirname, 'public')));
+// The app is ES modules loaded one by one: if a browser (or Cloudflare's
+// browser TTL) keeps old copies after a deploy, new and old modules mix and
+// the page breaks. no-cache makes the browser revalidate code on every load;
+// unchanged files still come back as a cheap 304. Audio samples stay cached.
+const REVALIDATE = /\.(html|js|mjs|css|json)$/;
+app.use(express.static(path.join(__dirname, 'public'), {
+    setHeaders(res, filePath) {
+        if (REVALIDATE.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+    },
+}));
 
 // Uploaded scores
 app.use('/scores', express.static(scoresDir, { maxAge: '1h' }));
