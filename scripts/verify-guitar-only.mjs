@@ -58,14 +58,15 @@ check('every song has a rig with an amp', missingRig.length === 0,
  * 2. Import filter
  * ------------------------------------------------------------------ */
 
-/** Minimal stand-in for an AlphaTab Track. */
+/** Minimal GITARPLK model track (see public/engine/model.js). */
 function track({ name, program = 30, strings = 6, percussion = false, channel = 0 }) {
   return {
-    index: 0,
     name,
     isPercussion: percussion,
-    playbackInfo: { program, primaryChannel: channel },
-    staves: [{ stringTuning: { tunings: new Array(strings).fill(0) } }],
+    program,
+    channel,
+    strings: new Array(strings).fill(40),
+    measures: [],
   };
 }
 

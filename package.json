@@ -5,6 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "test": "node --test tests/",
     "seed": "node scripts/seed-songs.mjs",
     "attach": "node scripts/attach-scores.mjs",
     "verify:converter": "node scripts/verify-converter.mjs",

@@ -8,9 +8,9 @@
  * never listed in the mixer, and never audible.
  *
  * There is no single authoritative "this is a guitar" flag in a score file, so
- * the decision combines three signals, strongest first:
+ * the decision combines four signals, strongest first:
  *
- *   1. percussion       - AlphaTab resolves this itself (drum staves, MIDI ch 10)
+ *   1. percussion       - drum staves flagged by the file, or MIDI channel 10
  *   2. the track name    - what the transcriber actually called the part
  *   3. the MIDI program  - General MIDI assigns guitars a contiguous range
  *   4. the string count  - a 4-string stringed staff is a bass, not a guitar
@@ -58,18 +58,15 @@ const GUITAR_NAME = /\b(guitar|gtr|gitar|lead|rhythm|acoustic|electric|nylon|ste
 
 /**
  * Why a track was excluded, for the "N tracks hidden" notice in the mixer.
- * @param {object} track - an AlphaTab Track
+ * @param {object} track - a GITARPLK model track (see engine/model.js)
  * @returns {string|null} a short reason, or null if the track is a guitar
  */
 export function nonGuitarReason(track) {
   if (!track) return 'missing track';
 
-  // 1. Percussion. AlphaTab exposes this as a getter that already accounts for
-  //    drum staves in Guitar Pro and MusicXML, so it is the most reliable flag.
+  // 1. Percussion: drum staves, or MIDI channel 10.
   if (track.isPercussion) return 'drums';
-  if (track.playbackInfo && track.playbackInfo.primaryChannel === MIDI_PERCUSSION_CHANNEL) {
-    return 'drums';
-  }
+  if (track.channel === MIDI_PERCUSSION_CHANNEL) return 'drums';
 
   // 2. The transcriber's own label.
   const name = String(track.name || '');
@@ -79,7 +76,7 @@ export function nonGuitarReason(track) {
   if (GUITAR_NAME.test(name)) return null;
 
   // 3. General MIDI program.
-  const program = track.playbackInfo ? track.playbackInfo.program : undefined;
+  const program = track.program;
   if (Number.isFinite(program)) {
     if (program >= GM_GUITAR_FIRST && program <= GM_GUITAR_LAST) return null;
     if (program >= GM_BASS_FIRST && program <= GM_BASS_LAST) return 'bass';
@@ -87,15 +84,10 @@ export function nonGuitarReason(track) {
 
   // 4. String count. A stringed staff with fewer than six strings is a bass;
   //    a staff with no strings at all is not a fretted instrument.
-  const staff = track.staves && track.staves[0];
-  if (staff) {
-    const strings = staff.stringTuning ? staff.stringTuning.tunings.length : 0;
-    if (strings >= MIN_GUITAR_STRINGS) return null;
-    if (strings > 0) return 'bass';
-    return 'not a fretted instrument';
-  }
-
-  return 'unrecognised instrument';
+  const strings = Array.isArray(track.strings) ? track.strings.length : 0;
+  if (strings >= MIN_GUITAR_STRINGS) return null;
+  if (strings > 0) return 'bass';
+  return 'not a fretted instrument';
 }
 
 /** @returns {boolean} true when the track should be shown and heard. */
@@ -106,7 +98,7 @@ export function isGuitarTrack(track) {
 /**
  * Splits a score's tracks into the guitars we keep and the parts we drop.
  *
- * @param {object} score - an AlphaTab Score
+ * @param {object} score - a GITARPLK song (anything with tracks[])
  * @returns {{guitars: object[], rejected: Array<{name: string, reason: string}>}}
  */
 export function partitionTracks(score) {
@@ -119,7 +111,7 @@ export function partitionTracks(score) {
     if (reason === null) {
       guitars.push(track);
     } else {
-      rejected.push({ name: track.name || `Track ${track.index + 1}`, reason });
+      rejected.push({ name: track.name || `Track ${tracks.indexOf(track) + 1}`, reason });
     }
   }
 

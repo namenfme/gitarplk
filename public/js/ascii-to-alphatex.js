@@ -112,7 +112,9 @@ function parseTabLine(line) {
         digits += body[++i];
       }
       // The articulation that *precedes* a note tells us how it is reached.
-      const prev = body[i - digits.length - 1];
+      // `i` is on the last digit, so the character before the number sits
+      // at i - digits.length.
+      const prev = body[i - digits.length];
       cells[i - digits.length + 1] = {
         type: 'note',
         fret: parseInt(digits, 10),
