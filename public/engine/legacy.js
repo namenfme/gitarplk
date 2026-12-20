@@ -89,16 +89,28 @@ export function parseAlphaTex(source, options = {}) {
     pendingBar = createMasterBar();
   };
 
-  const readWords = () => {
+  // How many arguments each command takes; 'tuning' takes note names.
+  const ARITY = { title: 1, subtitle: 1, artist: 1, album: 1, words: 1, music: 1, copyright: 1, tempo: 1, track: 2, capo: 1, instrument: 1, section: 2, ts: 2, ro: 0, rc: 1, ae: 1, staff: 0 };
+  const readArgs = (command) => {
     const values = [];
-    while (peek() && (peek().type === 'word' || peek().type === 'string')) values.push(next().value);
+    const isArg = (t) => t && (t.type === 'word' || t.type === 'string');
+    if (command === 'tuning') {
+      while (isArg(peek()) && nameToMidi(peek().value) !== null) values.push(next().value);
+      return values;
+    }
+    const max = ARITY[command] ?? 1;
+    while (values.length < max && isArg(peek())) {
+      // A second argument is only taken when it is a string (\track "a" "b").
+      if (values.length && peek().type !== 'string' && !['ts'].includes(command)) break;
+      values.push(next().value);
+    }
     return values;
   };
 
   while (i < tokens.length) {
     const tok = next();
     if (tok.type === 'command') {
-      const args = readWords();
+      const args = readArgs(tok.value);
       switch (tok.value) {
         case 'title': song.title = args[0] || ''; break;
         case 'artist': song.artist = args[0] || ''; break;
