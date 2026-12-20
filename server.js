@@ -2,6 +2,7 @@ const express = require('express');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -18,14 +19,38 @@ const scoresDir = path.join(dataDir, 'scores');
 fs.mkdirSync(scoresDir, { recursive: true });
 
 app.use(express.json({ limit: '10mb' }));
-// The app is ES modules loaded one by one: if a browser (or Cloudflare's
-// browser TTL) keeps old copies after a deploy, new and old modules mix and
-// the page breaks. no-cache makes the browser revalidate code on every load;
-// unchanged files still come back as a cheap 304. Audio samples stay cached.
-const REVALIDATE = /\.(html|js|mjs|css|json)$/;
-app.use(express.static(path.join(__dirname, 'public'), {
+// The app is ES modules loaded one by one. Cloudflare's browser TTL rewrites
+// Cache-Control on .js/.css to 4 hours, so after a deploy a browser could mix
+// old and new modules and the page would break. Instead the page loads its
+// code from /v/<hash of public/>/..., and every relative import inherits that
+// prefix: a deploy that changes any file gives every module a new URL.
+const publicDir = path.join(__dirname, 'public');
+const CODE_FILE = /\.(html|js|mjs|css|json)$/;
+
+function hashPublicCode(dir, hash = crypto.createHash('sha1')) {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) hashPublicCode(full, hash);
+        else if (CODE_FILE.test(entry.name)) hash.update(entry.name).update(fs.readFileSync(full));
+    }
+    return hash;
+}
+
+const buildId = hashPublicCode(publicDir).digest('hex').slice(0, 12);
+const indexHtml = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8')
+    .replace('href="style.css"', `href="/v/${buildId}/style.css"`)
+    .replace('src="app.js"', `src="/v/${buildId}/app.js"`);
+
+app.get(['/', '/index.html'], (req, res) => {
+    res.set('Cache-Control', 'no-cache').type('html').send(indexHtml);
+});
+
+// Versioned code: the URL changes with the content, so it may be kept forever.
+app.use(`/v/${buildId}`, express.static(publicDir, { maxAge: '1y', immutable: true }));
+
+app.use(express.static(publicDir, {
     setHeaders(res, filePath) {
-        if (REVALIDATE.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+        if (CODE_FILE.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
     },
 }));
 
