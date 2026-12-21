@@ -29,6 +29,7 @@ import { instrumentOf } from '../engine/instruments.js';
 import { formatTime } from './ui-transport.js';
 import { describe } from './ui-mixer.js';
 import { partKinds } from './song-page.js';
+import { adminToken, adminHeaders } from './admin.js';
 
 const STEPS = ['tab-info', 'tab-rig', 'tab-score'];
 const QUICK_IMPORT_TEXT = 'Drop .gp / .gpx / .gp5 / .gp4 / .gp3 here — title, artist, tempo, tuning and tracks are filled in for you.';
@@ -803,6 +804,8 @@ export class AddSongDashboard {
 
     const format = document.querySelector('input[name="score-format"]:checked').value;
     const meta = { ...this._collectMeta(), kinds: this._kinds(format) };
+    // The server publishes it as approved only if the admin token checks out.
+    if (adminToken()) meta.status = 'approved';
 
     if (!meta.artist || !meta.title) {
       this._goToStep(0);
@@ -819,7 +822,7 @@ export class AddSongDashboard {
       const body = new FormData();
       body.append('score', this.gpFileObject);
       body.append('meta', JSON.stringify(meta));
-      request = { method: 'POST', body };
+      request = { method: 'POST', body, headers: adminHeaders() };
     } else {
       const payload = { ...meta, source: { format } };
       if (format === 'gplk') {
@@ -835,7 +838,7 @@ export class AddSongDashboard {
       }
       request = {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...adminHeaders() },
         body: JSON.stringify(payload),
       };
     }

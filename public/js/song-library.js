@@ -178,6 +178,23 @@ export class SongLibrary {
     }
   }
 
+  /** Reloads the list and redraws the open song's badges; the score stays loaded. */
+  async reload() {
+    const id = this.currentSong && this.currentSong.id;
+    await this.load();
+    this.currentSong = this.songs.find((s) => s.id === id) || null;
+    this._renderList();
+    if (this.currentSong) this._showStatus(this.currentSong);
+    return this.currentSong;
+  }
+
+  _showStatus(song) {
+    // Approved is the normal case and needs no badge.
+    const status = song.status || 'approved';
+    this.els.status.textContent = status === 'pending' ? 'Pending review' : status === 'needs-score' ? 'Needs score' : '';
+    this.els.status.className = `status-badge status-${status}${status === 'approved' ? ' hidden' : ''}`;
+  }
+
   /** Back to the home view: no song open. */
   clearSelection() {
     this.currentSong = null;
@@ -206,10 +223,7 @@ export class SongLibrary {
     els.title.textContent = song.title;
     els.artist.textContent = song.artist;
     els.artist.href = artistPath(song.artist);
-    // Approved is the normal case and needs no badge.
-    const status = song.status || 'approved';
-    els.status.textContent = status === 'pending' ? 'Pending review' : status === 'needs-score' ? 'Needs score' : '';
-    els.status.className = `status-badge status-${status}${status === 'approved' ? ' hidden' : ''}`;
+    this._showStatus(song);
 
     setChip(els.album, song.album && song.year ? `${song.album}, ${song.year}` : song.album);
     setChip(els.difficulty, song.difficulty);

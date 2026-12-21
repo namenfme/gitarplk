@@ -22,6 +22,7 @@ import { loadScore } from './js/score-loader.js';
 import { initTheme } from './js/theme.js';
 import { songPath, artistPath, songIdFromPath, slugify } from './js/slug.js';
 import { aboutHtml, songTitle, songCardHtml, partKinds } from './js/song-page.js';
+import { adminToken, adminHeaders, checkAdminToken } from './js/admin.js';
 
 const PHONE_QUERY = '(max-width: 900px), (max-height: 500px)';
 const HOME_TITLE = document.title;
@@ -147,6 +148,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.title = songTitle(song);
     if (!hasPlayableScore(song)) noScoreAbout.innerHTML = aboutHtml(song, null);
     originalSelect(id);
+    showAdminTools(song);
     document.querySelector('.workspace').scrollTop = 0;
   };
 
@@ -211,24 +213,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   /* ---------------- Attach a Guitar Pro file to a rig-only entry ---------------- */
+  // The same file picker serves an admin's "Replace tab" (see Admin tools).
   const attachBtn = document.getElementById('btn-attach-score');
   const attachInput = document.getElementById('attach-score-file');
   const attachError = document.getElementById('attach-score-error');
+  let attachFrom = { button: attachBtn, error: attachError };
 
-  attachBtn.addEventListener('click', () => {
+  const pickScore = (from) => {
     if (!library.currentSong) return;
-    attachError.classList.add('hidden');
+    attachFrom = from;
+    from.error.classList.add('hidden');
     attachInput.value = '';
     attachInput.click();
-  });
+  };
+  attachBtn.addEventListener('click', () => pickScore({ button: attachBtn, error: attachError }));
 
   attachInput.addEventListener('change', async () => {
     const song = library.currentSong;
     const file = attachInput.files && attachInput.files[0];
     if (!song || !file) return;
-    const label = attachBtn.textContent;
-    attachBtn.disabled = true;
-    attachBtn.textContent = 'Uploading…';
+    const { button: uploadBtn, error: uploadError } = attachFrom;
+    const label = uploadBtn.textContent;
+    uploadBtn.disabled = true;
+    uploadBtn.textContent = 'Uploading…';
     try {
       // Check the file in the browser first: a clear error beats a broken upload.
       const { parseGuitarPro } = await import('./engine/parser-gp.js');
@@ -237,7 +244,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const body = new FormData();
       body.append('kinds', JSON.stringify(partKinds(parsed)));
       body.append('score', file);
-      const response = await fetch(`/api/songs/${song.id}/score`, { method: 'POST', body });
+      const response = await fetch(`/api/songs/${song.id}/score`, { method: 'POST', body, headers: adminHeaders() });
       const result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || `Upload failed (${response.status})`);
 
@@ -249,13 +256,73 @@ document.addEventListener('DOMContentLoaded', async () => {
       await library.load();
       library.select(result.id);
     } catch (error) {
-      attachError.textContent = error.message;
-      attachError.classList.remove('hidden');
+      uploadError.textContent = error.message;
+      uploadError.classList.remove('hidden');
     } finally {
-      attachBtn.disabled = false;
-      attachBtn.textContent = label;
+      uploadBtn.disabled = false;
+      uploadBtn.textContent = label;
     }
   });
+
+  /* ---------------- Admin tools: only on a device signed in at /admin ---------------- */
+  const adminTools = document.getElementById('admin-tools');
+  const approveBtn = document.getElementById('btn-admin-approve');
+  const replaceBtn = document.getElementById('btn-admin-replace');
+  const deleteBtn = document.getElementById('btn-admin-delete');
+  const adminError = document.getElementById('admin-tools-error');
+  let isAdmin = false;
+
+  function showAdminTools(song) {
+    // Starter songs ship with the code and cannot be changed from the site.
+    const show = isAdmin && Boolean(song) && !song.starter;
+    adminTools.classList.toggle('hidden', !show);
+    adminError.classList.add('hidden');
+    if (!show) return;
+    approveBtn.classList.toggle('hidden', song.status !== 'pending');
+    replaceBtn.classList.toggle('hidden', !hasPlayableScore(song));
+  }
+
+  /** Runs one admin request from a button; a refusal shows under the buttons. */
+  async function adminAction(button, run) {
+    adminError.classList.add('hidden');
+    button.disabled = true;
+    try {
+      await run();
+    } catch (error) {
+      adminError.textContent = error.message;
+      adminError.classList.remove('hidden');
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  async function adminFetch(url, method) {
+    const response = await fetch(url, { method, headers: adminHeaders() });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 401 || response.status === 403) {
+      throw new Error(`${result.error || 'Not allowed'}. If this device's token was replaced, sign in again at /admin.`);
+    }
+    if (!response.ok) throw new Error(result.error || `Request failed (${response.status})`);
+    return result;
+  }
+
+  approveBtn.addEventListener('click', () => adminAction(approveBtn, async () => {
+    const song = library.currentSong;
+    if (!song) return;
+    await adminFetch(`/api/songs/${song.id}/approve`, 'POST');
+    showAdminTools(await library.reload());
+  }));
+
+  replaceBtn.addEventListener('click', () => pickScore({ button: replaceBtn, error: adminError }));
+
+  deleteBtn.addEventListener('click', () => adminAction(deleteBtn, async () => {
+    const song = library.currentSong;
+    if (!song || !window.confirm(`Delete "${song.title}" by ${song.artist}? This cannot be undone.`)) return;
+    await adminFetch(`/api/songs/${song.id}`, 'DELETE');
+    await library.load();
+    showHome();
+    renderHomeCards();
+  }));
 
   /* ---------------- Panels ---------------- */
   const metaPanel = document.getElementById('song-meta-panel');
@@ -270,6 +337,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   /* ---------------- First view, from the server-rendered page ---------------- */
+  if (adminToken()) isAdmin = await checkAdminToken().catch(() => false);
   try {
     await library.load();
   } catch (error) {

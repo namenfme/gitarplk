@@ -212,7 +212,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-input[type="text"], input[type="search"], input[type="number"], select, textarea {
+input[type="text"], input[type="search"], input[type="number"], input[type="password"], select, textarea {
     width: 100%;
     min-height: var(--tap);
     padding: 8px 12px;
@@ -816,6 +816,13 @@ body[data-view="artist"] .hero-tab { display: none; }
 .meta-panel.rig-collapsed .rig-notes { display: none; }
 
 .rig-notes { margin: 0; font-size: 14px; color: var(--text-dim); max-width: 80ch; }
+
+/* Admin row: shown only on a device signed in at /admin. */
+.admin-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 12px; border-top: 1px dashed var(--border-strong); }
+.admin-tag { margin-right: 4px; color: var(--text-faint); font-size: 13px; font-weight: 650; }
+.admin-danger { color: var(--bad); }
+.admin-danger:hover:not(:disabled) { border-color: var(--bad); }
+.admin-tools .form-error { flex-basis: 100%; }
 
 /* ---- Score viewport ------------------------------------------------------ */
 
@@ -1569,6 +1576,12 @@ body.content-page { overflow: auto; height: auto; min-height: 100%; }
 .article tr:last-child td { border-bottom: 0; }
 .article td code { white-space: nowrap; }
 .link-list { list-style: none; padding: 0; display: grid; gap: 4px; }
+
+.admin-form { display: grid; gap: 10px; max-width: 460px; margin: 24px 0 16px; }
+.admin-form label { color: var(--text); font-size: 15px; font-weight: 650; }
+.admin-form .btn-accent { justify-self: start; }
+.admin-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.article .admin-actions .btn-ghost { color: var(--text); }
 .link-list span { color: var(--text-faint); font-size: 14px; margin-left: 6px; }
 
 /* ---- Scrollbars ---------------------------------------------------------- */

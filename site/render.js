@@ -283,6 +283,32 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
     });
   }
 
+  /** Admin sign-in for one device; the token stays in that browser. */
+  function renderAdmin(req) {
+    const title = 'Admin sign-in | GITARPLK';
+    const description = 'Sign in as an admin on this device.';
+    return fill(templates.page, {
+      title: e(title),
+      description: e(description),
+      head: headTags(req, { path: '/admin', title, description, index: false }),
+      content: `<article class="article narrow">
+  <h1>Admin on this device</h1>
+  <p id="admin-intro">Paste the admin token made for this device. It stays in this browser and goes with every change you make here: adding songs that go live at once, approving songs, replacing a tab and deleting a song.</p>
+  <form id="admin-form" class="admin-form" autocomplete="off">
+    <label for="admin-token">Admin token</label>
+    <input id="admin-token" name="token" type="password" spellcheck="false" autocapitalize="off" placeholder="gpk_…" required>
+    <button class="btn-accent" type="submit">Sign in</button>
+  </form>
+  <div id="admin-signed-in" class="admin-signed-in hidden">
+    <p>This device is signed in as an admin. Open a song to see the admin buttons.</p>
+    <p class="admin-actions"><a class="btn-accent" href="/">Go to the tabs</a> <button id="admin-sign-out" class="btn-ghost" type="button">Sign out on this device</button></p>
+  </div>
+  <p id="admin-error" class="form-error hidden" role="alert"></p>
+</article>`,
+      footer: footerHtml(),
+    });
+  }
+
   function renderNotFound(req) {
     const title = 'Page not found | GITARPLK';
     const description = 'This page does not exist. Browse all tabs on GITARPLK instead.';
@@ -347,10 +373,10 @@ ${urls.map((u) => `  <url><loc>${e(base + u.loc)}</loc>${u.lastmod ? `<lastmod>$
   }
 
   function robots(req) {
-    return `User-agent: *\nAllow: /\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`;
+    return `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`;
   }
 
-  return { renderHome, renderSong, renderGuide, renderNotFound, sitemap, robots, slug, songModel, instruments };
+  return { renderHome, renderSong, renderGuide, renderAdmin, renderNotFound, sitemap, robots, slug, songModel, instruments };
 }
 
 /** Points the page's own code at the versioned /v/<buildId>/ URLs. */

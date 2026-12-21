@@ -12,9 +12,26 @@ const PORT = process.env.PORT || 3000;
 // X-Forwarded-* so canonical URLs and the sitemap name the public address.
 app.set('trust proxy', true);
 
-// Deleting songs and replacing an existing score need this token, sent as
-// "Authorization: Bearer <token>". Without ADMIN_TOKEN set, nobody can.
+// Admins approve songs, replace a tab that is already there and delete
+// songs. A request is an admin's when it carries "Authorization: Bearer
+// <token>" and the token's SHA-256 is listed in config/admin-tokens.json
+// (one token per device, made by scripts/admin-token.mjs), or the token
+// equals the ADMIN_TOKEN environment variable.
 const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
+const ADMIN_HASHES = readAdminHashes(process.env.GITARPLK_ADMIN_TOKENS || path.join(__dirname, 'config', 'admin-tokens.json'));
+
+function readAdminHashes(file) {
+    try {
+        const { tokens = [] } = JSON.parse(fs.readFileSync(file, 'utf8'));
+        return tokens
+            .map((t) => String((t && t.sha256) || '').toLowerCase())
+            .filter((hash) => /^[0-9a-f]{64}$/.test(hash))
+            .map((hash) => Buffer.from(hash, 'hex'));
+    } catch (err) {
+        if (err.code !== 'ENOENT') console.warn('Could not read the admin token list:', err.message);
+        return [];
+    }
+}
 
 // GITARPLK_DATA_DIR lets the verify scripts run against a throwaway copy.
 const dataDir = process.env.GITARPLK_DATA_DIR
@@ -445,14 +462,44 @@ function removeScoreFile(file) {
     fs.rm(path.join(scoresDir, path.basename(file)), { force: true }, () => {});
 }
 
-/** True when the request carries the admin token (constant-time compare). */
+/** True when the request carries an admin token (constant-time compares). */
 function isAdmin(req) {
-    if (!ADMIN_TOKEN) return false;
-    const header = String(req.get('authorization') || '');
-    const given = Buffer.from(header.replace(/^Bearer\s+/i, ''));
-    const expected = Buffer.from(ADMIN_TOKEN);
-    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+    const match = /^Bearer\s+(\S{1,512})$/i.exec(String(req.get('authorization') || ''));
+    if (!match) return false;
+    const given = Buffer.from(match[1]);
+    if (ADMIN_TOKEN) {
+        const expected = Buffer.from(ADMIN_TOKEN);
+        if (given.length === expected.length && crypto.timingSafeEqual(given, expected)) return true;
+    }
+    const digest = crypto.createHash('sha256').update(given).digest();
+    let known = false;
+    for (const hash of ADMIN_HASHES) known = crypto.timingSafeEqual(digest, hash) || known;
+    return known;
 }
+
+/** Tells a browser whether the token it keeps is an admin's (the /admin page asks). */
+app.get('/api/admin', (req, res) => {
+    res.set('Cache-Control', 'no-store').json({ admin: isAdmin(req) });
+});
+
+/** Marks a song that waits for review as checked. Admin only. */
+app.post('/api/songs/:id/approve', (req, res) => {
+    if (!isAdmin(req)) return res.status(403).json({ error: 'Approving songs needs the admin token' });
+    const id = Number(req.params.id);
+    if (isStarter(id)) return res.status(403).json({ error: 'Starter songs cannot be changed' });
+    try {
+        const songs = readSongs();
+        const song = songs.find((s) => s.id === id);
+        if (!song) return res.status(404).json({ error: 'Song not found' });
+        if (song.status === 'needs-score') return res.status(409).json({ error: 'Add a tab before approving this song' });
+        song.status = 'approved';
+        writeSongs(songs);
+        res.json(song);
+    } catch (err) {
+        console.error(err);
+        res.status(500).json({ error: 'Failed to approve song' });
+    }
+});
 
 /**
  * Attaches the Guitar Pro file of a song that has no score yet. Replacing a
@@ -483,7 +530,8 @@ app.post('/api/songs/:id/score', upload.single('score'), (req, res) => {
         const previous = song.source && song.source.format === 'gp' ? song.source.file : null;
 
         song.source = { format: 'gp', file: req.file.filename };
-        song.status = 'approved';
+        // A visitor's tab waits for review like a new song; an admin's is live.
+        song.status = isAdmin(req) ? 'approved' : 'pending';
         const kinds = cleanKinds(req.body && req.body.kinds);
         if (kinds) song.kinds = kinds;
         else delete song.kinds;
@@ -505,6 +553,7 @@ app.delete('/api/songs/:id', (req, res) => {
     if (!isAdmin(req)) {
         return res.status(403).json({ error: 'Deleting songs needs the admin token' });
     }
+    if (isStarter(Number(req.params.id))) return res.status(403).json({ error: 'Starter songs cannot be changed' });
     try {
         const songs = readSongs();
         const index = songs.findIndex((s) => s.id === Number(req.params.id));
@@ -562,6 +611,7 @@ app.get('/tab/:slug', pageRoute((req, res) => {
 
 app.get('/artist/:slug', pageRoute((req) => site.renderHome(req, { artist: req.params.slug })));
 app.get('/how-to-read-tabs', pageRoute((req) => site.renderGuide(req)));
+app.get('/admin', pageRoute((req) => site.renderAdmin(req)));
 
 app.get('/sitemap.xml', async (req, res, next) => {
     try {

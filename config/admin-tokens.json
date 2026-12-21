@@ -1,0 +1,10 @@
+{
+  "about": "SHA-256 of the admin token of each device; made by scripts/admin-token.mjs. The tokens themselves are never stored here.",
+  "tokens": [
+    {
+      "device": "MacBook",
+      "sha256": "b24b488247fa72d3aba841002687b5ff3573833193e6da99b2c0315a04517f3c",
+      "created": "2026-12-21"
+    }
+  ]
+}

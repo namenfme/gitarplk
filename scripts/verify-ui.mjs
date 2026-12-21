@@ -13,12 +13,23 @@
  *   - the mixer lists every part and switches an electric part's amp tone
  *   - Add Song: drop a GP file -> fields filled + preview -> saved -> plays;
  *     write a tab in the editor -> saved as 'gplk' -> reopens with its notes
+ *   - Admin: sign in at /admin with a device token, approve and delete a song
  */
 import { chromium } from 'playwright';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createChecks, startServer, timingScore, postJson, RIG, FIXTURES, BROWSER_ARGS } from './lib/harness.mjs';
 
 const { check, summary } = createChecks();
+
+// A device token for this run only; the server reads its hash from a temp file.
+const ADMIN = `gpk_${crypto.randomBytes(32).toString('base64url')}`;
+const adminDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitarplk-admin-'));
+process.env.GITARPLK_ADMIN_TOKENS = path.join(adminDir, 'admin-tokens.json');
+fs.writeFileSync(process.env.GITARPLK_ADMIN_TOKENS, JSON.stringify({ tokens: [{ device: 'verify-ui', sha256: crypto.createHash('sha256').update(ADMIN).digest('hex') }] }));
+
 const server = await startServer();
 const { base } = server;
 const SHOTS = path.join(import.meta.dirname, 'screenshot-ui');
@@ -253,10 +264,53 @@ try {
   check('empty form shows a validation error', await page.locator('#form-error').isVisible());
   await page.click('#btn-close-modal');
 
+  /* ---------------- Admin on this device ---------------- */
+  if (server.dataDir) { // a server started by this run, so it knows the token
+    await page.goto(`${base}/admin`, { waitUntil: 'networkidle' });
+    await page.fill('#admin-token', 'gpk_not-a-real-token');
+    await page.click('#admin-form button[type="submit"]');
+    await page.locator('#admin-error').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    check('admin sign-in refuses a wrong token', await page.locator('#admin-error').isVisible());
+    await page.fill('#admin-token', ADMIN);
+    await page.click('#admin-form button[type="submit"]');
+    await page.locator('#admin-signed-in').waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
+    check('admin sign-in accepts the device token', await page.locator('#admin-signed-in').isVisible());
+
+    const review = await postJson(base, '/api/songs', {
+      title: 'Admin Review Fixture', artist: 'GITARPLK Test Harness', bpm: 120, rig: RIG,
+      source: { format: 'gplk', data: timingScore({ bpm: 120, bars: 4 }) },
+    });
+    await page.goto(`${base}/tab/${review.body.id}-x`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.__gitarplk.player.state === 'ready', null, { timeout: 10000 }).catch(() => {});
+    check('admin row shows on a song', await page.locator('#admin-tools').isVisible());
+    check('a pending song offers Approve', await page.locator('#btn-admin-approve').isVisible());
+    await page.click('#btn-admin-approve');
+    await page.locator('#btn-admin-approve').waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+    const approved = await fetch(`${base}/api/songs/${review.body.id}`).then((r) => r.json());
+    check('Approve publishes the song and clears its badge', approved.status === 'approved' && await page.locator('#display-status').isHidden(), approved.status);
+
+    page.once('dialog', (dialog) => dialog.accept());
+    await page.click('#btn-admin-delete');
+    await page.waitForFunction(() => document.body.dataset.view === 'home', null, { timeout: 5000 }).catch(() => {});
+    const gone = (await fetch(`${base}/api/songs/${review.body.id}`)).status;
+    check('Delete removes the song and goes home', gone === 404 && await page.evaluate(() => document.body.dataset.view) === 'home', `GET ${gone}`);
+
+    await page.goto(`${base}/tab/100001-x`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.__gitarplk.player.state === 'ready', null, { timeout: 10000 }).catch(() => {});
+    check('starter songs have no admin row', await page.locator('#admin-tools').isHidden());
+
+    await page.goto(`${base}/admin`, { waitUntil: 'networkidle' });
+    await page.click('#admin-sign-out');
+    await page.goto(`${base}/tab/${timing.body.id}-x`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => window.__gitarplk.player.state === 'ready', null, { timeout: 10000 }).catch(() => {});
+    check('signed out: no admin row', await page.locator('#admin-tools').isHidden());
+  }
+
   check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 } finally {
   if (browser) await browser.close();
   await server.stop();
+  fs.rmSync(adminDir, { recursive: true, force: true });
 }
 
 process.exit(summary() ? 0 : 1);
