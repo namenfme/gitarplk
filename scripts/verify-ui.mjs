@@ -10,7 +10,7 @@
  *   - the cursor follows the clock: song time keeps pace with wall time, and
  *     the highlighted measure is the one the tempo says it should be
  *   - pause, speed, loop, metronome, stop, click-a-note, hotkeys, zoom
- *   - the mixer lists only guitar parts and switches amp tone
+ *   - the mixer lists every part and switches an electric part's amp tone
  *   - Add Song: drop a GP file -> fields filled + preview -> saved -> plays;
  *     write a tab in the editor -> saved as 'gplk' -> reopens with its notes
  */
@@ -82,8 +82,8 @@ try {
   }));
   check('tab renders as canvas systems', render.canvases > 0, `${render.canvases} systems`);
   check('canvas has ink on it', render.painted);
-  check('mixer lists the guitar part', (await page.locator('.mixer-row').count()) === 1);
-  check('amp tone picked from the rig (Gain 7 -> drive)', (await page.locator('#tone-picker [aria-checked="true"]').textContent()) === 'Drive');
+  check('mixer lists the one part', (await page.locator('.mixer-row').count()) === 1);
+  check('amp tone picked from the rig (Gain 7 -> drive)', (await page.locator('.mixer-row.shown .mx-tone [aria-checked="true"]').textContent()) === 'Drive');
   await page.screenshot({ path: `${SHOTS}-ready.png` });
 
   // Play: sound + cursor in time.
@@ -185,8 +185,8 @@ try {
   await page.click('#tp-zoom-out');
 
   // Tone switch
-  await page.click('#tone-picker [data-tone="clean"]');
-  check('amp tone switches', (await page.evaluate(() => window.__gitarplk.audio.tone)) === 'clean');
+  await page.click('.mixer-row.shown .mx-tone [data-tone="clean"]');
+  check('amp tone switches', (await page.evaluate(() => window.__gitarplk.audio.trackTone(window.__gitarplk.player.trackIndex))) === 'clean');
 
   /* ---------------- Add Song: Guitar Pro import ---------------- */
   await page.click('#btn-open-modal');
@@ -226,7 +226,7 @@ try {
   await page.locator('#editor-viewport').focus();
   for (const key of ['ArrowDown', 'ArrowDown', '5', 'h', 'ArrowRight', '7', 'ArrowRight', '1', '0', 'ArrowRight', 'x', 'ArrowRight', '0']) await page.keyboard.press(key);
   const ed = await page.evaluate(() => document.querySelector('#ed-position').textContent);
-  check('editor caret moves with the keyboard', /Bar 2 · beat 1 · string 3/.test(ed), ed);
+  check('editor caret moves with the keyboard', /Bar 2, beat 1, string 3/.test(ed), ed);
   await page.click('#ed-durations [data-duration="8"]');
   check('duration button marks the beat', (await page.locator('#ed-durations [data-duration="8"]').getAttribute('aria-pressed')) === 'true');
   await page.click('#ed-add-bar');

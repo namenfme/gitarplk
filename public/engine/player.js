@@ -16,15 +16,23 @@
 import { buildTimeline } from './model.js';
 import { buildNoteEvents, buildClickEvents, locate, timeOfMasterBar, loopSpan } from './playback.js';
 import { Scheduler, createTicker } from './scheduler.js';
+import { instrumentOf } from './instruments.js';
 
 export const MIN_SPEED = 0.25;
 export const MAX_SPEED = 1.5;
+
+/** The part shown when a song opens: the first guitar, else the first part with notes. */
+export function defaultTrack(song, indexes = song.tracks.map((_, i) => i)) {
+  const hasNotes = (i) => song.tracks[i].measures.some((m) => m.voices.some((v) => v.some((b) => b.notes.length)));
+  const guitars = indexes.filter((i) => ['electric', 'acoustic'].includes(instrumentOf(song.tracks[i]).kind));
+  return guitars.find(hasNotes) ?? guitars[0] ?? indexes.find(hasNotes) ?? indexes[0] ?? 0;
+}
 
 export class Player {
   /**
    * @param {object} deps
    * @param {import('./renderer.js').TabRenderer} deps.renderer
-   * @param {import('./audio.js').GuitarAudio} deps.audio
+   * @param {import('./audio.js').BandAudio} deps.audio
    */
   constructor({ renderer, audio }) {
     this.renderer = renderer;
@@ -52,7 +60,7 @@ export class Player {
       clock: () => this.audio.currentTime,
       onEvent: (event, when, speed) => {
         if (event.type === 'click') this.audio.click(when, event.accent);
-        else this.audio.playNote(event, when, speed);
+        else this.audio.play(event, when, speed);
       },
       onLoop: () => this.audio && this._emit('loop'),
     });
@@ -97,14 +105,17 @@ export class Player {
   /**
    * @param {object} song finished song
    * @param {object} [options]
-   * @param {number[]} [options.tracks] indexes of tracks to show/play (guitars)
+   * @param {number[]} [options.tracks] indexes of tracks to play (default: all)
+   * @param {number} [options.show] track shown first (default: the first guitar)
+   * @param {Object<number,string>} [options.tones] amp tone per electric guitar track
    */
-  load(song, { tracks } = {}) {
+  load(song, { tracks, show, tones } = {}) {
     this.stop({ silent: true });
     this.song = song;
     this.timeline = buildTimeline(song);
     this.audibleTracks = tracks && tracks.length ? tracks : song.tracks.map((_, i) => i);
-    this.trackIndex = this.audibleTracks[0] ?? 0;
+    this.audio.prepare(song, { tones });
+    this.trackIndex = show ?? defaultTrack(song, this.audibleTracks);
     this.muted.clear();
     this.soloed.clear();
     this.selection = null;
@@ -140,7 +151,7 @@ export class Player {
       countIn: this.countIn,
       loop: this.loopEnabled,
       zoom: this.renderer.zoom,
-      tone: this.audio.tone,
+      tone: this.song ? this.audio.trackTone(this.trackIndex) : 'clean',
     };
   }
 
@@ -180,15 +191,43 @@ export class Player {
   }
 
   _applyTrackGains() {
-    for (const index of this.audibleTracks) {
-      const audible = this.soloed.size ? this.soloed.has(index) : !this.muted.has(index);
-      this.audio.setTrackGain(index, audible ? 1 : 0);
-    }
+    for (const index of this.audibleTracks) this.audio.setTrackGain(index, this.isAudible(index) ? 1 : 0);
   }
 
-  setTone(tone) {
-    this.audio.setTone(tone);
+  /** Amp tone of one electric guitar part. */
+  setTrackTone(index, tone) {
+    this.audio.setTrackTone(index, tone);
+    this._emit('tracks');
     this._emit('options', this.options);
+  }
+
+  /** Amp tone of the shown part (or of every electric part if a non-guitar is shown). */
+  setTone(tone) {
+    if (!this.song) return;
+    const electric = this.audibleTracks.filter((i) => instrumentOf(this.song.tracks[i]).sound === 'electric');
+    const targets = electric.includes(this.trackIndex) ? [this.trackIndex] : electric;
+    for (const index of targets) this.audio.setTrackTone(index, tone);
+    this._emit('tracks');
+    this._emit('options', this.options);
+  }
+
+  /** Track fader, 0..1.5 (1 = the file's own mix). */
+  setTrackVolume(index, volume) {
+    this.audio.setTrackVolume(index, volume);
+    this._emit('tracks');
+  }
+
+  trackVolume(index) {
+    return this.audio.trackVolume(index);
+  }
+
+  trackTone(index) {
+    return this.audio.trackTone(index);
+  }
+
+  /** Whether a track is heard with the current mute / solo settings. */
+  isAudible(index) {
+    return this.soloed.size ? this.soloed.has(index) : !this.muted.has(index);
   }
 
   /* ---------------------------------------------------------------- *

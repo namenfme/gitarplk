@@ -1,32 +1,45 @@
 /**
  * Turns a song record from /api/songs into an engine model, whatever format
- * its score was stored in, and picks the guitar parts and an amp tone.
+ * its score was stored in, and picks the part to show first and the amp tone
+ * of the main guitar.
  *
  *   gp        Guitar Pro file under /scores/<file>, parsed in the browser
- *   gplk      GITARPLK's own JSON score, stored inline in source.data
+ *   gplk      GITARPLK's own JSON score, inline in source.data or, for the
+ *             starter songs, a file at source.url
  *   alphatex  legacy text notation, stored inline
  *   ascii     legacy ASCII tab in song.tab
+ *
+ * Every track is kept: guitars, bass, drums, keys and the rest all play.
  */
 
 import { parseGuitarPro } from '../engine/parser-gp.js';
 import { deserializeSong } from '../engine/model.js';
 import { parseAlphaTex, parseAsciiSong } from '../engine/legacy.js';
-import { partitionTracks, describeRejected } from './guitar-tracks.js';
+import { instrumentOf, toneOf } from '../engine/instruments.js';
+import { defaultTrack } from '../engine/player.js';
 
-/** @returns {Promise<{ model, guitars: number[], notice: string|null, tone: string }>} */
+/** @returns {Promise<{ model, show: number, tones: Object<number,string> }>} */
 export async function loadScore(record) {
   const source = record.source || {};
   let model;
   switch (source.format) {
     case 'gp': {
-      const response = await fetch(`/scores/${encodeURIComponent(source.file)}`);
+      const url = source.url || `/scores/${encodeURIComponent(source.file)}`;
+      const response = await fetch(url);
       if (!response.ok) throw new Error(`Score file missing on the server (${response.status})`);
       model = await parseGuitarPro(await response.arrayBuffer());
       break;
     }
-    case 'gplk':
-      model = deserializeSong(source.data);
+    case 'gplk': {
+      let data = source.data;
+      if (!data && source.url) {
+        const response = await fetch(source.url);
+        if (!response.ok) throw new Error(`Score file missing on the server (${response.status})`);
+        data = await response.json();
+      }
+      model = deserializeSong(data);
       break;
+    }
     case 'alphatex':
       model = parseAlphaTex(source.data);
       break;
@@ -36,28 +49,25 @@ export async function loadScore(record) {
     default:
       throw new Error('This song has no tab yet');
   }
+  if (!model.tracks.length) throw new Error('This file has no tracks');
 
-  const { guitars, rejected } = partitionTracks(model);
-  const guitarIndexes = guitars.map((track) => model.tracks.indexOf(track)).filter((i) => i >= 0);
-  if (!guitarIndexes.length) throw new Error('No guitar part found in this file');
-  return {
-    model,
-    guitars: guitarIndexes,
-    notice: describeRejected(rejected),
-    tone: pickTone(record, model.tracks[guitarIndexes[0]]),
-  };
+  const show = defaultTrack(model);
+  // The rig on the record describes the main guitar part; the other
+  // electric parts get a tone from their own name and MIDI program.
+  const tones = {};
+  model.tracks.forEach((track, index) => {
+    if (instrumentOf(track).sound === 'electric') tones[index] = toneOf(track);
+  });
+  if (instrumentOf(model.tracks[show]).sound === 'electric') tones[show] = pickTone(record, model.tracks[show]);
+  return { model, show, tones };
 }
 
 /**
  * Amp tone from the rig's gain knob when there is one, else from the
- * part's General MIDI program (29/30 overdrive/distortion, 27/28 muted/jazz…).
+ * part's name and General MIDI program (29/30 overdrive/distortion…).
  */
 export function pickTone(record, track) {
   const gain = record && record.rig && record.rig.amp && record.rig.amp.settings && Number(record.rig.amp.settings.Gain);
   if (Number.isFinite(gain)) return gain >= 7 ? 'drive' : gain >= 5 ? 'crunch' : 'clean';
-  const program = track && track.program;
-  if (program === 30) return 'drive';
-  if (program === 29 || program === 31) return 'crunch';
-  if (/dist|drive|lead|metal|heavy/i.test((track && track.name) || '')) return 'drive';
-  return 'clean';
+  return toneOf(track || {});
 }

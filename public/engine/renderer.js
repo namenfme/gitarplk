@@ -10,11 +10,17 @@
  * Native scrolling therefore stays smooth on weak phones, and a redraw
  * (cursor highlight, selection) touches one small canvas.
  *
+ * Three kinds of staff share the layout: tablature for fretted tracks, a
+ * five-line percussion staff for drums (noteheads at their kit position) and
+ * a five-line staff with a clef for parts written as pitches (keys, voice).
+ * Rhythm (stems, beams, rests) is drawn under every staff the same way.
+ *
  * The playback cursor and the editor caret are DOM elements moved with
  * transforms, so they animate without repainting anything.
  */
 
 import { bendLabel } from './model.js';
+import { drumInfo } from './instruments.js';
 
 const DEFAULT_COLORS = {
   bg: '#151821',
@@ -27,6 +33,8 @@ const DEFAULT_COLORS = {
   technique: '#9fb4ff',
   section: '#ffc061',
 };
+
+const DEFAULT_FONT = 'ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 const OVERSCAN = 400; // px of systems kept alive above and below the viewport
 
@@ -80,10 +88,15 @@ export class TabRenderer {
       if (hit) this.options.onTap(hit, event);
     };
     this.sheet.addEventListener('click', this._onPointer);
+
+    // Light / dark switch: the palette comes from CSS variables, so redraw.
+    this._onTheme = () => requestAnimationFrame(() => this.relayout());
+    document.addEventListener('themechange', this._onTheme);
   }
 
   destroy() {
     this.viewport.removeEventListener('scroll', this._onScroll);
+    document.removeEventListener('themechange', this._onTheme);
     this._resizeObserver.disconnect();
     this.sheet.remove();
   }
@@ -95,6 +108,7 @@ export class TabRenderer {
   setSong(song, trackIndex = 0) {
     this.song = song;
     this.track = song ? song.tracks[trackIndex] : null;
+    this._updateMode();
     this.highlight = null;
     this.selection = null;
     this._computeLinks();
@@ -103,8 +117,28 @@ export class TabRenderer {
 
   setTrack(trackIndex) {
     this.track = this.song.tracks[trackIndex];
+    this._updateMode();
     this._computeLinks();
     this.relayout();
+  }
+
+  /** 'tab' | 'drums' | 'notation' for the shown track. */
+  _updateMode() {
+    const t = this.track;
+    this.mode = !t ? 'tab' : t.isPercussion ? 'drums' : t.strings && t.strings.length ? 'tab' : 'notation';
+    this.clef = 'treble';
+    if (this.mode === 'notation') {
+      const pitches = [];
+      for (const m of t.measures) for (const v of m.voices) for (const b of v) for (const n of b.notes) if (n.pitch !== undefined) pitches.push(n.pitch);
+      pitches.sort((a, b) => a - b);
+      if (pitches.length && pitches[Math.floor(pitches.length / 2)] < 57) this.clef = 'bass';
+    }
+  }
+
+  /** Staff position (half-steps below the top line) of a note on a five-line staff. */
+  notePosition(note) {
+    if (this.mode === 'drums') return drumInfo(note.drum).line;
+    return pitchPosition(note.pitch, this.clef).position;
   }
 
   setZoom(zoom) {
@@ -239,7 +273,7 @@ export class TabRenderer {
     });
     const stringCount = this.track.strings.length;
     const rel = (y - sys.y - sys.staffTop) / this.lineGap;
-    const string = Math.min(stringCount, Math.max(1, Math.round(rel) + 1));
+    const string = stringCount ? Math.min(stringCount, Math.max(1, Math.round(rel) + 1)) : undefined;
     return { mi, bi, string, systemIndex: sysIndex, x, y };
   }
 
@@ -264,13 +298,14 @@ export class TabRenderer {
   }
 
   get lineGap() {
-    return 12 * this.zoom;
+    return (this.mode === 'tab' || !this.mode ? 12 : 9) * this.zoom;
   }
 
   relayout() {
     this.width = this.viewport.clientWidth;
     this.dpr = Math.min(3, window.devicePixelRatio || 1);
     this.colors = this._readColors();
+    this.fontFamily = getComputedStyle(this.viewport).getPropertyValue('--tab-font').trim() || DEFAULT_FONT;
     for (const canvas of this.live.values()) this._release(canvas);
     this.live.clear();
     if (!this.song || !this.track || !this.width) {
@@ -351,6 +386,7 @@ export class TabRenderer {
     const tail = (mb.repeatCount > 1 ? 12 : 4) * s;
     const beats = voice.map((beat) => {
       let w = s * (15 + 21 * Math.sqrt(beat.ticks / 960));
+      if (this.mode === 'notation' && beat.notes.some((n) => pitchPosition(n.pitch, this.clef).sharp)) w += 7 * s;
       if (beat.notes.some((n) => n.fret >= 10 || n.harmonic)) w += 5 * s;
       if (beat.notes.some((n) => n.bend)) w += 10 * s;
       if (beat.notes.some((n) => n.grace)) w += 12 * s;
@@ -391,6 +427,27 @@ export class TabRenderer {
         y += h * s;
       }
     }
+    if (this.mode !== 'tab') {
+      // Five lines; room above and below for cymbals and ledger lines.
+      let top = 0;
+      let bottom = 8;
+      for (let mi = sys.first; mi <= sys.last; mi++) {
+        for (const voice of this.track.measures[mi].voices) {
+          for (const beat of voice) {
+            for (const n of beat.notes) {
+              const pos = this.notePosition(n);
+              top = Math.min(top, pos);
+              bottom = Math.max(bottom, pos);
+            }
+          }
+        }
+      }
+      const half = this.lineGap / 2;
+      const staffTop = y + 8 * s + Math.max(0, -top + 1) * half;
+      const staffHeight = 4 * this.lineGap;
+      const rhythmTop = staffTop + Math.max(staffHeight, bottom * half) + 9 * s;
+      return { laneY, staffTop, staffHeight, rhythmTop, height: rhythmTop + 30 * s + 14 * s, notesTop: top, notesBottom: bottom };
+    }
     const staffTop = y + 6 * s;
     const staffHeight = (this.track.strings.length - 1) * this.lineGap;
     const rhythmTop = staffTop + staffHeight + 7 * s;
@@ -401,7 +458,7 @@ export class TabRenderer {
   /** Pairs each legato / slide origin with the note it travels to. */
   _computeLinks() {
     this.links = new Map();
-    if (!this.track) return;
+    if (!this.track || this.mode !== 'tab') return;
     const last = new Map();
     this.track.measures.forEach((measure, mi) => {
       (measure.voices[0] || []).forEach((beat, bi) => {
@@ -550,8 +607,13 @@ class SystemPainter {
     return this.sys.staffTop + (string - 1) * this.gap;
   }
 
+  /** y of a five-line staff position (half-steps below the top line). */
+  posY(position) {
+    return this.sys.staffTop + (position * this.gap) / 2;
+  }
+
   font(size, weight = 600) {
-    return `${weight} ${Math.round(size * this.s * 10) / 10}px ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    return `${weight} ${Math.round(size * this.s * 10) / 10}px ${this.r.fontFamily || DEFAULT_FONT}`;
   }
 
   paint() {
@@ -584,7 +646,8 @@ class SystemPainter {
     ctx.strokeStyle = this.c.line;
     ctx.lineWidth = Math.max(1, 0.9 * this.s);
     ctx.beginPath();
-    for (let i = 1; i <= this.track.strings.length; i++) {
+    const lines = this.r.mode === 'tab' ? this.track.strings.length : 5;
+    for (let i = 1; i <= lines; i++) {
       const y = Math.round(this.stringY(i)) + 0.5;
       ctx.moveTo(x0, y);
       ctx.lineTo(x1, y);
@@ -594,6 +657,17 @@ class SystemPainter {
 
   paintTuning(firstX) {
     const { ctx } = this;
+    if (this.r.mode === 'drums') {
+      // Percussion clef: two thick bars across the middle of the staff.
+      ctx.fillStyle = this.c.ink;
+      const x = firstX - 19 * this.s;
+      for (const dx of [0, 5]) ctx.fillRect(x + dx * this.s, this.posY(2), 2.6 * this.s, this.posY(6) - this.posY(2));
+      return;
+    }
+    if (this.r.mode === 'notation') {
+      this.paintClef(firstX - 17 * this.s);
+      return;
+    }
     ctx.fillStyle = this.c.muted;
     ctx.font = this.font(8.5, 600);
     ctx.textAlign = 'center';
@@ -696,12 +770,14 @@ class SystemPainter {
     }
 
     // Notes of every voice; rhythm of voice 0
+    const notation = this.r.mode !== 'tab';
     measure.voices.forEach((voice, v) => {
       voice.forEach((beat, bi) => {
         const pos = this.beatX(mi, bi, v);
         if (pos === null) return;
         const highlighted = v === 0 && this.r.highlight && this.r.highlight.mi === mi && this.r.highlight.bi === bi;
-        this.paintBeat(mi, bi, beat, pos, highlighted, v);
+        if (notation) this.paintNoteheads(beat, pos, highlighted, v);
+        else this.paintBeat(mi, bi, beat, pos, highlighted, v);
       });
     });
     this.paintRhythm(mi, measure.voices[0] || []);
@@ -927,9 +1003,188 @@ class SystemPainter {
     }
   }
 
+  /* ---------------- Five-line staff (drums, pitched parts) ---------------- */
+
+  paintNoteheads(beat, x, highlighted, voiceIndex) {
+    const { ctx, s, c, sys } = this;
+    const half = this.gap / 2;
+    const color = highlighted ? c.accent : voiceIndex > 0 ? c.technique : c.ink;
+    const hollow = beat.duration <= 2;
+    let lowest = -Infinity;
+    // Two notes a step apart cannot share a column: the lower one shifts right.
+    const placed = [];
+    for (const note of beat.notes) {
+      const pos = this.r.notePosition(note);
+      const clash = placed.some((p) => Math.abs(p - pos) === 1);
+      placed.push(pos);
+      const nx = clash ? x + this.gap * 1.05 : x;
+      const y = this.posY(pos);
+      lowest = Math.max(lowest, y);
+
+      // Ledger lines above and below the staff.
+      ctx.strokeStyle = c.line;
+      ctx.lineWidth = Math.max(1, 0.9 * s);
+      ctx.beginPath();
+      for (let p = -2; p >= pos; p -= 2) {
+        ctx.moveTo(nx - half * 1.7, this.posY(p));
+        ctx.lineTo(nx + half * 1.7, this.posY(p));
+      }
+      for (let p = 10; p <= pos; p += 2) {
+        ctx.moveTo(nx - half * 1.7, this.posY(p));
+        ctx.lineTo(nx + half * 1.7, this.posY(p));
+      }
+      ctx.stroke();
+
+      if (highlighted) {
+        ctx.fillStyle = c.select;
+        ctx.beginPath();
+        ctx.arc(nx, y, half * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const head = this.r.mode === 'drums' ? drumInfo(note.drum).head : 'o';
+      this.paintHead(head, nx, y, half, color, hollow, note.ghost);
+      if (this.r.mode === 'notation' && pitchPosition(note.pitch, this.r.clef).sharp) {
+        ctx.fillStyle = color;
+        ctx.font = this.font(10, 600);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('\u266F', nx - half * 2.6, y);
+      }
+      if (note.accent) {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = s;
+        const ay = Math.min(this.posY(Math.min(-1, sys.notesTop ?? 0)) - 6 * s, y - 8 * s);
+        ctx.beginPath();
+        ctx.moveTo(x - 3 * s, ay - 2.5 * s);
+        ctx.lineTo(x + 3 * s, ay);
+        ctx.lineTo(x - 3 * s, ay + 2.5 * s);
+        ctx.stroke();
+      }
+    }
+    // Stem from the lowest notehead down into the rhythm row.
+    if (beat.notes.length && beat.duration > 1 && voiceIndex === 0) {
+      ctx.strokeStyle = c.muted;
+      ctx.lineWidth = Math.max(1, 1.1 * s);
+      ctx.beginPath();
+      ctx.moveTo(x, lowest + half * 0.6);
+      ctx.lineTo(x, sys.rhythmTop);
+      ctx.stroke();
+    }
+    if (beat.text && sys.laneY.text !== undefined) {
+      ctx.fillStyle = c.muted;
+      ctx.font = this.font(9, 500);
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(beat.text, x - 4 * s, sys.laneY.text);
+    }
+  }
+
+  /** One notehead: o (oval), x, X (heavy cross), ox (circled cross), half, d (diamond), t (triangle). */
+  paintHead(kind, x, y, half, color, hollow, ghost) {
+    const { ctx, s } = this;
+    const w = half * 1.25;
+    const h = half * 0.95;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(1, 1.3 * s);
+    if (kind === 'o') {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.35);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, w, h * 0.78, 0, 0, Math.PI * 2);
+      if (hollow) {
+        ctx.lineWidth = Math.max(1, 1.4 * s);
+        ctx.stroke();
+      } else ctx.fill();
+      ctx.restore();
+    } else if (kind === 'x' || kind === 'X' || kind === 'ox') {
+      const r = kind === 'X' ? h * 1.1 : h * 0.9;
+      ctx.lineWidth = Math.max(1, (kind === 'X' ? 1.8 : 1.35) * s);
+      ctx.beginPath();
+      ctx.moveTo(x - r, y - r);
+      ctx.lineTo(x + r, y + r);
+      ctx.moveTo(x + r, y - r);
+      ctx.lineTo(x - r, y + r);
+      ctx.stroke();
+      if (kind === 'ox') {
+        ctx.lineWidth = Math.max(1, s);
+        ctx.beginPath();
+        ctx.arc(x, y, r * 1.45, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (kind === 'half') {
+      ctx.lineWidth = Math.max(1, 1.2 * s);
+      ctx.beginPath();
+      ctx.arc(x, y, h * 1.1, 0, Math.PI * 2);
+      ctx.moveTo(x - h * 1.1, y + h * 1.1);
+      ctx.lineTo(x + h * 1.1, y - h * 1.1);
+      ctx.stroke();
+    } else if (kind === 'd') {
+      ctx.beginPath();
+      ctx.moveTo(x, y - h * 1.1);
+      ctx.lineTo(x + w, y);
+      ctx.lineTo(x, y + h * 1.1);
+      ctx.lineTo(x - w, y);
+      ctx.closePath();
+      ctx.lineWidth = Math.max(1, 1.3 * s);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(x, y - h * 1.1);
+      ctx.lineTo(x + w, y + h * 0.9);
+      ctx.lineTo(x - w, y + h * 0.9);
+      ctx.closePath();
+      if (hollow) ctx.stroke();
+      else ctx.fill();
+    }
+    if (ghost) {
+      ctx.lineWidth = Math.max(1, s);
+      ctx.beginPath();
+      ctx.arc(x - w * 1.5, y, h * 1.5, Math.PI * 0.7, Math.PI * 1.3);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + w * 1.5, y, h * 1.5, -Math.PI * 0.3, Math.PI * 0.3);
+      ctx.stroke();
+    }
+  }
+
+  /** A compact treble or bass clef drawn with curves (no music font needed). */
+  paintClef(x) {
+    const { ctx, s } = this;
+    const g = this.gap;
+    ctx.strokeStyle = this.c.ink;
+    ctx.fillStyle = this.c.ink;
+    ctx.lineWidth = Math.max(1, 1.5 * s);
+    if (this.r.clef === 'bass') {
+      const y = this.posY(2); // F line
+      ctx.beginPath();
+      ctx.arc(x - g * 0.25, y, g * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(x - g * 0.5, y - g * 0.1);
+      ctx.bezierCurveTo(x - g * 0.4, y - g * 1.1, x + g * 1.1, y - g * 1.0, x + g * 0.9, y + g * 0.3);
+      ctx.bezierCurveTo(x + g * 0.75, y + g * 1.2, x, y + g * 2, x - g * 0.6, y + g * 2.3);
+      ctx.stroke();
+      this.dot(x + g * 1.35, this.posY(1), 1.4);
+      this.dot(x + g * 1.35, this.posY(3), 1.4);
+      return;
+    }
+    const y = this.posY(6); // G line
+    ctx.beginPath();
+    ctx.moveTo(x + g * 0.1, this.posY(10.5));
+    ctx.lineTo(x + g * 0.25, this.posY(-2));
+    ctx.bezierCurveTo(x + g * 1.2, this.posY(-1), x - g * 1.0, this.posY(3.2), x - g * 0.55, this.posY(5.4));
+    ctx.bezierCurveTo(x - g * 0.2, this.posY(7.6), x + g * 1.1, this.posY(7.4), x + g * 0.95, y);
+    ctx.bezierCurveTo(x + g * 0.8, this.posY(4.8), x - g * 0.25, this.posY(5), x - g * 0.05, y);
+    ctx.stroke();
+    this.dot(x - g * 0.15, this.posY(10.3), 1.8);
+  }
+
   /** Lanes that run across beats: P.M., let ring, vibrato, harmonics. */
   paintTechniqueRuns() {
     const { sys } = this;
+    if (this.r.mode !== 'tab') return;
     const runs = { pm: [], letRing: [], vibrato: [], harmonic: [] };
     for (let mi = sys.first; mi <= sys.last; mi++) {
       const m = this.r.measureLayout[mi];
@@ -1045,6 +1300,17 @@ class SystemPainter {
       ctx.moveTo(x, stemTop);
       ctx.lineTo(x, stemTop + len);
       ctx.stroke();
+      if (beat.tremolo) {
+        // Tremolo picking: slashes across the stem.
+        const marks = Math.max(1, Math.log2(beat.tremolo) - 2);
+        for (let k = 0; k < marks; k++) {
+          const ty = stemTop + 4 * s + k * 3.2 * s;
+          ctx.beginPath();
+          ctx.moveTo(x - 3.5 * s, ty + 1.6 * s);
+          ctx.lineTo(x + 3.5 * s, ty - 1.6 * s);
+          ctx.stroke();
+        }
+      }
       if (beat.dots) {
         this.dot(x + 4 * s, stemTop + len - 2 * s, 1.3);
         if (beat.dots > 1) this.dot(x + 7.5 * s, stemTop + len - 2 * s, 1.3);
@@ -1134,6 +1400,21 @@ class SystemPainter {
     ctx.stroke();
     for (let f = 0; f < flags; f++) this.dot(x - 0.5 * s + f * -1.2 * s, y - 4 * s + f * 3.5 * s, 1.5);
   }
+}
+
+const LETTERS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6]; // C C# D D# E F F# G G# A A# B
+const SHARP = [false, true, false, true, false, false, true, false, true, false, true, false];
+
+/**
+ * Where a MIDI pitch sits on a five-line staff, spelled with sharps.
+ * @returns {{ position: number, sharp: boolean }} half-steps below the top line
+ */
+export function pitchPosition(pitch, clef = 'treble') {
+  if (pitch === undefined || pitch === null) return { position: 4, sharp: false };
+  const pc = ((pitch % 12) + 12) % 12;
+  const diatonic = (Math.floor(pitch / 12) - 1) * 7 + LETTERS[pc];
+  const top = clef === 'bass' ? 26 : 38; // A3 or F5 on the top line
+  return { position: top - diatonic, sharp: SHARP[pc] };
 }
 
 function roundRect(ctx, x, y, w, h, r) {

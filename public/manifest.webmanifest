@@ -1,0 +1,15 @@
+{
+  "name": "GITARPLK: guitar, bass and drum tabs that play",
+  "short_name": "GITARPLK",
+  "description": "Interactive guitar, bass and drum tabs with full-band playback, a tab editor and Guitar Pro import.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1d1b19",
+  "theme_color": "#151412",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

@@ -103,10 +103,25 @@ for (const file of fixtures) {
       const staff = refTrack.staves[0];
       if (staff.isPercussion) {
         assert.ok(track.isPercussion, `track ${t} should be percussion`);
+        assert.equal(track.strings.length, 0, `track ${t}: drums have no strings`);
+        // Every hit: GP7 notes point into the track's kit, GP3-6 carry the id.
+        const kit = Array.from(refTrack.percussionArticulations || []);
+        const refId = (n) => (kit.length && kit[n.percussionArticulation] && kit[n.percussionArticulation].id) || n.percussionArticulation;
+        staff.bars.forEach((bar, b) => {
+          const refBeats = Array.from(bar.voices[0].beats).filter((beat) => !beat.graceType);
+          const voice = track.measures[b].voices[0];
+          refBeats.forEach((beat, i) => {
+            const expected = Array.from(beat.notes).filter((n) => !n.isTieDestination).map(refId).sort((x, y) => x - y);
+            const actual = ((voice[i] && voice[i].notes) || []).map((n) => n.drum).sort((x, y) => x - y);
+            assert.deepEqual(actual, expected, `track ${t} bar ${b + 1} beat ${i + 1} drums`);
+          });
+        });
         return;
       }
       assert.deepEqual(track.strings, Array.from(staff.stringTuning.tunings), `track ${t} tuning`);
       assert.equal(track.capo, staff.capo, `track ${t} capo`);
+      assert.equal(track.program, refTrack.playbackInfo.program, `track ${t} program`);
+      assert.equal(Math.floor(track.volume * 16 + 1e-6), Math.min(16, refTrack.playbackInfo.volume), `track ${t} volume`);
       staff.bars.forEach((bar, b) => {
         const refVoice = bar.voices[0];
         const refBeats = Array.from(refVoice.beats).filter((beat) => !beat.graceType);

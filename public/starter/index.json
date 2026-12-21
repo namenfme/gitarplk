@@ -1,0 +1,305 @@
+[
+  {
+    "id": 100001,
+    "title": "Ode to Joy",
+    "artist": "Ludwig van Beethoven",
+    "album": "Symphony No. 9",
+    "year": 1824,
+    "bpm": 120,
+    "status": "approved",
+    "difficulty": "Beginner",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Clean and simple",
+      "guitar": "Any electric with single-coil pickups, neck pickup",
+      "amp": {
+        "model": "Clean combo amp",
+        "settings": {
+          "Gain": 2,
+          "Bass": 5,
+          "Mid": 5,
+          "Treble": 6,
+          "Reverb": 3,
+          "Volume": 5
+        }
+      },
+      "cab": "1x12 open-back combo",
+      "pedals": [
+        {
+          "model": "Spring reverb",
+          "type": "Reverb",
+          "settings": {
+            "Mix": "25%"
+          }
+        }
+      ],
+      "notes": "The whole melody sits on the top two strings in open position, so it is a good first tune. Let each note ring for its full length and keep the strokes even."
+    },
+    "source": {
+      "format": "gplk",
+      "url": "/starter/ode-to-joy.json"
+    },
+    "kinds": [
+      "electric",
+      "acoustic",
+      "bass",
+      "drums"
+    ],
+    "starter": true
+  },
+  {
+    "id": 100002,
+    "title": "Korobeiniki",
+    "artist": "Traditional",
+    "album": "Russian folk song",
+    "year": 1861,
+    "bpm": 144,
+    "status": "approved",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Crunchy lead",
+      "guitar": "Electric with humbuckers, bridge pickup",
+      "amp": {
+        "model": "British-style crunch amp",
+        "settings": {
+          "Gain": 6,
+          "Bass": 5,
+          "Mid": 7,
+          "Treble": 6,
+          "Presence": 5,
+          "Master": 5
+        }
+      },
+      "cab": "2x12 closed-back",
+      "pedals": [
+        {
+          "model": "Overdrive",
+          "type": "Overdrive",
+          "settings": {
+            "Drive": "3",
+            "Tone": "6",
+            "Level": "6"
+          }
+        },
+        {
+          "model": "Digital delay",
+          "type": "Delay",
+          "settings": {
+            "Time": "300 ms",
+            "Mix": "15%"
+          }
+        }
+      ],
+      "notes": "The lead stays around the 12th fret, so the shape repeats an octave above the open strings. Palm-mute the rhythm part and open up on the last eighth of each beat pair."
+    },
+    "source": {
+      "format": "gplk",
+      "url": "/starter/korobeiniki.json"
+    },
+    "kinds": [
+      "electric",
+      "bass",
+      "drums"
+    ],
+    "starter": true
+  },
+  {
+    "id": 100003,
+    "title": "Greensleeves",
+    "artist": "Traditional",
+    "album": "English folk song",
+    "year": null,
+    "bpm": 100,
+    "status": "approved",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Classical guitar, no amp",
+      "guitar": "Nylon-string classical guitar",
+      "amp": {
+        "model": "Acoustic, no amp",
+        "settings": {}
+      },
+      "cab": "A microphone about 20 cm from the 12th fret",
+      "pedals": [],
+      "notes": "A solo arrangement in open position: the thumb plays the bass note at each chord change, the fingers play the tune. Let the notes overlap."
+    },
+    "source": {
+      "format": "gplk",
+      "url": "/starter/greensleeves.json"
+    },
+    "kinds": [
+      "acoustic",
+      "strings",
+      "bass"
+    ],
+    "starter": true
+  },
+  {
+    "id": 100004,
+    "title": "Jingle Bells",
+    "artist": "James Lord Pierpont",
+    "album": "One Horse Open Sleigh",
+    "year": 1857,
+    "bpm": 150,
+    "status": "approved",
+    "difficulty": "Beginner",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Bright clean",
+      "guitar": "Any electric, middle or neck pickup",
+      "amp": {
+        "model": "Clean combo amp",
+        "settings": {
+          "Gain": 2,
+          "Bass": 4,
+          "Mid": 5,
+          "Treble": 7,
+          "Reverb": 2,
+          "Volume": 5
+        }
+      },
+      "cab": "1x12 open-back combo",
+      "pedals": [
+        {
+          "model": "Compressor",
+          "type": "Compressor",
+          "settings": {
+            "Sustain": "4",
+            "Level": "6"
+          }
+        }
+      ],
+      "notes": "Open position all the way: the chorus is mostly the open B string. Count the long notes out loud at first; at 150 BPM they go by fast."
+    },
+    "source": {
+      "format": "gplk",
+      "url": "/starter/jingle-bells.json"
+    },
+    "kinds": [
+      "electric",
+      "acoustic",
+      "bass",
+      "drums"
+    ],
+    "starter": true
+  },
+  {
+    "id": 100005,
+    "title": "Amazing Grace",
+    "artist": "Traditional",
+    "album": "Hymn tune \"New Britain\"",
+    "year": 1835,
+    "bpm": 84,
+    "status": "approved",
+    "difficulty": "Beginner",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Acoustic guitar",
+      "guitar": "Steel-string acoustic",
+      "amp": {
+        "model": "Acoustic, no amp",
+        "settings": {}
+      },
+      "cab": "A microphone about 20 cm from the 12th fret",
+      "pedals": [],
+      "notes": "The tune sits in seventh position, above the piano. A slow 3/4: one strong beat and two light ones. Let every note ring into the next."
+    },
+    "source": {
+      "format": "gplk",
+      "url": "/starter/amazing-grace.json"
+    },
+    "kinds": [
+      "acoustic",
+      "keys",
+      "bass"
+    ],
+    "starter": true
+  },
+  {
+    "id": 100006,
+    "title": "Für Elise",
+    "artist": "Ludwig van Beethoven",
+    "album": "Bagatelle No. 25 in A minor",
+    "year": 1810,
+    "bpm": 72,
+    "status": "approved",
+    "difficulty": "Intermediate",
+    "tuning": "E Standard (E A D G B E)",
+    "tuningPitches": [
+      "E4",
+      "B3",
+      "G3",
+      "D3",
+      "A2",
+      "E2"
+    ],
+    "capo": 0,
+    "rig": {
+      "preset": "Classical guitar, no amp",
+      "guitar": "Nylon-string classical guitar",
+      "amp": {
+        "model": "Acoustic, no amp",
+        "settings": {}
+      },
+      "cab": "A microphone about 20 cm from the 12th fret",
+      "pedals": [],
+      "notes": "The famous E–D# turn sits at the 12th fret of the high E string; the open A and E strings carry the bass. Let the arpeggios ring as if the piano pedal were down."
+    },
+    "source": {
+      "format": "gplk",
+      "url": "/starter/fur-elise.json"
+    },
+    "kinds": [
+      "acoustic",
+      "keys"
+    ],
+    "starter": true
+  }
+]

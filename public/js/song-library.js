@@ -7,15 +7,22 @@
  * Song" modal is a separate component (ui-add-song.js); this class only tells
  * it when to open and reloads the list once it saves.
  *
- * Guitar only: a song record carries one guitar arrangement and one rig, so
- * the inspector reads `song.rig` directly rather than walking a track list.
+ * List items are real links (/tab/<id>-<words>), so they work without
+ * JavaScript and for search engines; a plain click opens the song in place.
+ * The rig inspector reads `song.rig`: the gear of the main guitar part.
  */
 
+import { songPath, artistPath } from './slug.js';
+import { hasPlayableScore } from './song-page.js';
+
+export { hasPlayableScore };
+
 export class SongLibrary {
-  constructor({ onSelect }) {
+  constructor({ onSelect, onFilter = () => {} }) {
     this.songs = [];
     this.currentSong = null;
     this.onSelect = onSelect;
+    this.onFilter = onFilter;
     this.artistFilter = null;
 
     this.els = {
@@ -46,12 +53,38 @@ export class SongLibrary {
       notes: document.getElementById('rig-notes'),
     };
 
-    this.els.search.addEventListener('input', () => this._renderList());
+    this.els.search.addEventListener('input', () => {
+      this._renderList();
+      this.onFilter(this.els.search.value);
+    });
+    // Links open in place; modified clicks (new tab…) keep their default.
+    this.els.list.addEventListener('click', (event) => {
+      const link = event.target.closest('a.s-link');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button > 0) return;
+      event.preventDefault();
+      const li = link.closest('li');
+      if (li) this.select(Number(li.dataset.songId));
+    });
   }
 
   async load() {
     const response = await fetch('/api/songs');
-    this.songs = await response.json();
+    if (!response.ok) throw new Error(`Song list failed (${response.status})`);
+    this.songs = sortSongs(await response.json());
+    this._renderArtistFilters();
+    this._renderList();
+  }
+
+  /** Sets the search text (e.g. from the home page search box). */
+  setQuery(text) {
+    if (this.els.search.value === text) return;
+    this.els.search.value = text;
+    this._renderList();
+  }
+
+  /** Shows only one artist's songs (null for all). */
+  setArtist(artist) {
+    this.artistFilter = artist;
     this._renderArtistFilters();
     this._renderList();
   }
@@ -75,6 +108,7 @@ export class SongLibrary {
         this.artistFilter = this.artistFilter === value ? null : value;
         this._renderArtistFilters();
         this._renderList();
+        this.onFilter(this.els.search.value);
       });
       this.els.artistFilters.appendChild(chip);
     };
@@ -88,7 +122,12 @@ export class SongLibrary {
 
   /** Songs matching both the text search and the active artist chip. */
   _visibleSongs() {
-    const query = this.els.search.value.toLowerCase();
+    return this.filter(this.els.search.value);
+  }
+
+  /** Songs matching `query` (title, artist, album or tuning) and the artist chip. */
+  filter(text) {
+    const query = String(text || '').trim().toLowerCase();
     return this.songs.filter((song) => {
       if (this.artistFilter && song.artist !== this.artistFilter) return false;
       if (!query) return true;
@@ -110,26 +149,18 @@ export class SongLibrary {
       return;
     }
 
-    items.forEach((song) => {
-      const li = document.createElement('li');
-      li.dataset.songId = String(song.id);
-      if (this.currentSong && this.currentSong.id === song.id) li.classList.add('active');
-
-      li.innerHTML = `
-        <div class="s-info">
+    const html = items.map((song) => {
+      const active = this.currentSong && this.currentSong.id === song.id;
+      return `<li data-song-id="${song.id}"${active ? ' class="active"' : ''}><a class="s-link" href="${escapeHtml(songPath(song))}">
+        <span class="s-info">
           <span class="s-title">${escapeHtml(song.title)}</span>
           <span class="s-artist">${escapeHtml(song.artist)}</span>
           <span class="s-tuning">${escapeHtml(song.tuning || '')}</span>
-        </div>
-        <div class="s-tags">
-          <span class="badge-format">${formatLabel(song)}</span>
-          ${statusBadge(song.status)}
-        </div>
-      `;
-
-      li.addEventListener('click', () => this.select(song.id));
-      this.els.list.appendChild(li);
+        </span>
+        <span class="s-tags">${hasPlayableScore(song) ? '<span class="badge-play">Play</span>' : ''}${statusBadge(song.status)}</span>
+      </a></li>`;
     });
+    this.els.list.innerHTML = html.join('');
   }
 
   select(id) {
@@ -145,6 +176,17 @@ export class SongLibrary {
     if (hasPlayableScore(song)) {
       this.onSelect(song);
     }
+  }
+
+  /** Back to the home view: no song open. */
+  clearSelection() {
+    this.currentSong = null;
+    this._renderList();
+    const { els } = this;
+    els.emptyState.classList.remove('hidden');
+    els.metaPanel.classList.add('hidden');
+    els.viewport.classList.add('hidden');
+    els.noScoreState.classList.add('hidden');
   }
 
   _showSong(song) {
@@ -163,10 +205,13 @@ export class SongLibrary {
 
     els.title.textContent = song.title;
     els.artist.textContent = song.artist;
-    els.status.textContent = (song.status || 'approved').replace('-', ' ').toUpperCase();
-    els.status.className = `status-badge status-${song.status || 'approved'}`;
+    els.artist.href = artistPath(song.artist);
+    // Approved is the normal case and needs no badge.
+    const status = song.status || 'approved';
+    els.status.textContent = status === 'pending' ? 'Pending review' : status === 'needs-score' ? 'Needs score' : '';
+    els.status.className = `status-badge status-${status}${status === 'approved' ? ' hidden' : ''}`;
 
-    setChip(els.album, song.album && song.year ? `${song.album} · ${song.year}` : song.album);
+    setChip(els.album, song.album && song.year ? `${song.album}, ${song.year}` : song.album);
     setChip(els.difficulty, song.difficulty);
     setChip(els.bpm, song.bpm ? `${song.bpm} BPM` : '');
     setChip(els.tuningChip, song.tuning || '');
@@ -183,10 +228,7 @@ export class SongLibrary {
     els.ampKnobs.innerHTML = '';
     const settings = (rig.amp && rig.amp.settings) || {};
     for (const [knob, value] of Object.entries(settings)) {
-      const unit = document.createElement('div');
-      unit.className = 'knob-unit';
-      unit.innerHTML = `<span>${escapeHtml(knob)}</span><strong>${escapeHtml(value)}</strong>`;
-      els.ampKnobs.appendChild(unit);
+      els.ampKnobs.appendChild(knobUnit(knob, value));
     }
 
     els.pedalsList.innerHTML = '';
@@ -194,9 +236,10 @@ export class SongLibrary {
       rig.pedals.forEach((pedal) => {
         const row = document.createElement('div');
         row.className = 'pedal-row';
+        row.dataset.type = String(pedal.type || '').toLowerCase();
         const knobs = Object.entries(pedal.settings || {})
           .map(([knob, value]) => `${knob} ${value}`)
-          .join(' · ');
+          .join(', ');
         row.innerHTML = `
           <span class="pedal-name">${escapeHtml(pedal.model)}</span>
           <span class="pedal-type">${escapeHtml(pedal.type || '')}</span>
@@ -217,6 +260,16 @@ export class SongLibrary {
   }
 }
 
+/** An amp knob drawn as a dial: the pointer angle shows the 0-10 value. */
+export function knobUnit(knob, value) {
+  const unit = document.createElement('div');
+  unit.className = 'knob-unit';
+  const v = Math.max(0, Math.min(10, Number(value) || 0));
+  unit.style.setProperty('--v', String(v));
+  unit.innerHTML = `<i class="knob-dial" aria-hidden="true"></i><strong>${escapeHtml(value)}</strong><span>${escapeHtml(knob)}</span>`;
+  return unit;
+}
+
 /** Folds or unfolds the rig inspector and keeps its toggle button in sync. */
 export function setRigCollapsed(metaPanel, collapsed) {
   metaPanel.classList.toggle('rig-collapsed', collapsed);
@@ -227,24 +280,13 @@ export function setRigCollapsed(metaPanel, collapsed) {
   }
 }
 
-/** True when the song has a tab the engine can render. */
-export function hasPlayableScore(song) {
-  const format = song.source && song.source.format;
-  if (format === 'gp') return Boolean(song.source.file);
-  if (format === 'gplk') return Boolean(song.source.data);
-  if (format === 'alphatex') return Boolean(song.source.data);
-  if (format === 'ascii') return Boolean(song.tab);
-  return false;
-}
-
-/** Small badge showing which importer a song will go through. */
-function formatLabel(song) {
-  const format = song.source && song.source.format;
-  if (format === 'gp') return 'GP';
-  if (format === 'gplk') return 'TAB';
-  if (format === 'alphatex') return 'TEX';
-  if (format === 'ascii') return 'ASCII';
-  return 'RIG';
+/** Playable songs first, then by artist and title (the server's order too). */
+export function sortSongs(songs) {
+  return songs.slice().sort((a, b) =>
+    Number(hasPlayableScore(b)) - Number(hasPlayableScore(a)) ||
+    a.artist.localeCompare(b.artist) ||
+    a.title.localeCompare(b.title)
+  );
 }
 
 function statusBadge(status) {

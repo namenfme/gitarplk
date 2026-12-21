@@ -8,6 +8,10 @@
  * (creating one at the end). Toolbar buttons set the duration of the beat
  * under the caret and toggle techniques on the note under it.
  *
+ * One part is edited at a time; the song keeps all its other tracks
+ * (an imported Guitar Pro file keeps its bass, drums and keys), and parts
+ * with strings - guitars and basses - can be switched to or added.
+ *
  * The result is a normal model song, saved with serializeSong() as the
  * 'gplk' format.
  */
@@ -29,6 +33,7 @@ export class TabEditor {
    * @param {HTMLElement} [els.keypad]
    * @param {HTMLElement} [els.position]
    * @param {HTMLElement} [els.fill]
+   * @param {HTMLSelectElement} [els.trackSelect] picks the part being edited
    * @param {() => void} [onChange]
    */
   constructor(els, onChange = () => {}) {
@@ -47,6 +52,7 @@ export class TabEditor {
       },
     });
     this.song = null;
+    this.trackIndex = 0;
     this._bind();
   }
 
@@ -62,32 +68,66 @@ export class TabEditor {
     this.load(song);
   }
 
-  /** Edits an existing song's first track (e.g. an imported Guitar Pro part). */
+  /**
+   * Edits a copy of an existing song (e.g. an imported Guitar Pro file),
+   * starting on `trackIndex`, or on its first part with strings.
+   */
   load(song, trackIndex = 0) {
-    const track = song.tracks[trackIndex];
     const copy = createSong({ title: song.title, artist: song.artist, album: song.album, tempo: song.tempo });
     copy.masterBars = song.masterBars.map((mb) => createMasterBar({ ...mb, tempoChanges: (mb.tempoChanges || []).map((t) => ({ ...t })) }));
-    copy.tracks = [
+    copy.tracks = song.tracks.map((track) =>
       createTrack({
-        name: track.name,
-        strings: track.strings.slice(),
-        capo: track.capo,
-        program: track.program,
-        measures: track.measures.map((m) => ({ voices: [JSON.parse(JSON.stringify(m.voices[0] || []))] })),
-      }),
-    ];
-    for (const m of copy.tracks[0].measures) if (!m.voices[0].length) m.voices[0] = restBeats(3840, 1);
+        ...track,
+        strings: (track.strings || []).slice(),
+        measures: track.measures.map((m) => ({ voices: JSON.parse(JSON.stringify(m.voices.length ? m.voices : [[]])) })),
+      })
+    );
+    for (const track of copy.tracks) for (const m of track.measures) if (!m.voices[0].length) m.voices[0] = restBeats(3840, 1);
     this.song = finishSong(copy, { keepDangling: true });
+    const editable = this.editableTracks;
+    this.trackIndex = editable.includes(trackIndex) ? trackIndex : editable[0] ?? 0;
+    if (!editable.length) this.addTrack('guitar', { commit: false });
     this.caret = { mi: 0, bi: 0, string: 1 };
-    this.renderer.setSong(this.song, 0);
+    this.renderer.setSong(this.song, this.trackIndex);
     this._showCaret();
     this.onChange();
   }
 
-  /** Applies tuning/tempo from the form without losing the notes. */
+  /** Indexes of the tracks this editor can write: the ones with strings. */
+  get editableTracks() {
+    if (!this.song) return [];
+    return this.song.tracks.map((t, i) => (!t.isPercussion && t.strings && t.strings.length ? i : -1)).filter((i) => i >= 0);
+  }
+
+  selectTrack(index) {
+    if (!this.editableTracks.includes(index)) return;
+    this.trackIndex = index;
+    this.caret = { mi: Math.min(this.caret.mi, this.song.masterBars.length - 1), bi: 0, string: 1 };
+    this._commit();
+  }
+
+  /** Adds an empty guitar (standard tuning) or 4-string bass part and selects it. */
+  addTrack(kind = 'guitar', { commit = true } = {}) {
+    const bass = kind === 'bass';
+    const count = this.song.tracks.filter((t) => (bass ? t.strings.length === 4 : t.strings.length >= 6)).length;
+    const track = createTrack({
+      name: `${bass ? 'Bass' : 'Guitar'}${count ? ` ${count + 1}` : ''}`,
+      strings: bass ? [43, 38, 33, 28] : STANDARD_TUNING.slice(),
+      program: bass ? 33 : 25,
+      measures: this.song.masterBars.map((mb) => createMeasure(restBeats(masterBarTicks(mb), 1))),
+    });
+    this.song.tracks.push(track);
+    this.trackIndex = this.song.tracks.length - 1;
+    this.caret = { mi: 0, bi: 0, string: 1 };
+    if (commit) this._commit();
+    else finishSong(this.song, { keepDangling: true });
+  }
+
+  /** Applies tuning/tempo from the form without losing the notes (guitar parts only). */
   setTuning(strings) {
     if (!this.song || !strings || !strings.length) return;
-    const track = this.song.tracks[0];
+    const track = this.track;
+    if (!track || track.strings.length < 6) return;
     if (strings.length !== track.strings.length) {
       // Different string count: drop notes that no longer have a string.
       for (const m of track.measures) for (const b of m.voices[0]) b.notes = b.notes.filter((n) => n.string <= strings.length);
@@ -101,7 +141,7 @@ export class TabEditor {
   }
 
   get track() {
-    return this.song.tracks[0];
+    return this.song.tracks[this.trackIndex];
   }
 
   get beat() {
@@ -140,7 +180,12 @@ export class TabEditor {
       else if (button.id === 'ed-del-beat') this.deleteBeat();
       else if (button.id === 'ed-add-bar') this.insertMeasure();
       else if (button.id === 'ed-del-bar') this.deleteMeasure();
+      else if (button.id === 'ed-add-guitar') this.addTrack('guitar');
+      else if (button.id === 'ed-add-bass') this.addTrack('bass');
     });
+    if (this.els.trackSelect) {
+      this.els.trackSelect.addEventListener('change', () => this.selectTrack(Number(this.els.trackSelect.value)));
+    }
   }
 
   /** @returns {boolean} whether the key was used */
@@ -332,7 +377,10 @@ export class TabEditor {
     const mi = this.caret.mi;
     const mb = this.song.masterBars[mi];
     this.song.masterBars.splice(mi + 1, 0, createMasterBar({ timeSignature: mb.timeSignature.slice() }));
-    this.track.measures.splice(mi + 1, 0, createMeasure(restBeats(masterBarTicks(mb), 4)));
+    // Every part gets the new bar: the master bars are shared.
+    for (const track of this.song.tracks) {
+      track.measures.splice(mi + 1, 0, createMeasure(restBeats(masterBarTicks(mb), track === this.track ? 4 : 1)));
+    }
     this.caret = { ...this.caret, mi: mi + 1, bi: 0 };
     this._commit();
   }
@@ -342,7 +390,7 @@ export class TabEditor {
       this.track.measures[0] = createMeasure(restBeats(3840, 4));
     } else {
       this.song.masterBars.splice(this.caret.mi, 1);
-      this.track.measures.splice(this.caret.mi, 1);
+      for (const track of this.song.tracks) track.measures.splice(this.caret.mi, 1);
       this.caret.mi = Math.min(this.caret.mi, this.song.masterBars.length - 1);
       this.caret.bi = 0;
     }
@@ -361,7 +409,7 @@ export class TabEditor {
   _commit() {
     finishSong(this.song, { keepDangling: true });
     const top = this.els.viewport.scrollTop;
-    this.renderer.setSong(this.song, 0);
+    this.renderer.setSong(this.song, this.trackIndex);
     this.els.viewport.scrollTop = top;
     this._showCaret(true);
     this.onChange();
@@ -377,9 +425,18 @@ export class TabEditor {
   }
 
   _updateStatus() {
-    const { position, fill, toolbar } = this.els;
+    const { position, fill, toolbar, trackSelect } = this.els;
     const beat = this.beat;
-    if (position) position.textContent = `Bar ${this.caret.mi + 1} · beat ${this.caret.bi + 1} · string ${this.caret.string}`;
+    if (trackSelect) {
+      const options = this.editableTracks.map((i) => [String(i), this.song.tracks[i].name || `Track ${i + 1}`]);
+      const current = [...trackSelect.options].map((o) => [o.value, o.textContent]);
+      if (JSON.stringify(options) !== JSON.stringify(current)) {
+        trackSelect.innerHTML = '';
+        for (const [value, label] of options) trackSelect.add(new Option(label, value));
+      }
+      trackSelect.value = String(this.trackIndex);
+    }
+    if (position) position.textContent = `Bar ${this.caret.mi + 1}, beat ${this.caret.bi + 1}, string ${this.caret.string}`;
     if (fill) {
       const remaining = this._remaining(this.caret.mi);
       fill.textContent = remaining === 0 ? 'Bar full' : remaining > 0 ? `${formatTicks(remaining)} left in bar` : `Bar overfull by ${formatTicks(-remaining)}`;

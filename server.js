@@ -3,9 +3,18 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
+const { createSite } = require('./site/render');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+
+// Behind Cloudflare and a reverse proxy: take the scheme and host from
+// X-Forwarded-* so canonical URLs and the sitemap name the public address.
+app.set('trust proxy', true);
+
+// Deleting songs and replacing an existing score need this token, sent as
+// "Authorization: Bearer <token>". Without ADMIN_TOKEN set, nobody can.
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
 
 // GITARPLK_DATA_DIR lets the verify scripts run against a throwaway copy.
 const dataDir = process.env.GITARPLK_DATA_DIR
@@ -37,20 +46,17 @@ function hashPublicCode(dir, hash = crypto.createHash('sha1')) {
 }
 
 const buildId = hashPublicCode(publicDir).digest('hex').slice(0, 12);
-const indexHtml = fs.readFileSync(path.join(publicDir, 'index.html'), 'utf8')
-    .replace('href="style.css"', `href="/v/${buildId}/style.css"`)
-    .replace('src="app.js"', `src="/v/${buildId}/app.js"`);
-
-app.get(['/', '/index.html'], (req, res) => {
-    res.set('Cache-Control', 'no-cache').type('html').send(indexHtml);
-});
 
 // Versioned code: the URL changes with the content, so it may be kept forever.
-app.use(`/v/${buildId}`, express.static(publicDir, { maxAge: '1y', immutable: true }));
+app.use(`/v/${buildId}`, express.static(publicDir, { maxAge: '1y', immutable: true, index: false }));
 
+// Sample packs and fonts never change in place (a new pack gets a new name),
+// so browsers may keep them a week; code and data are revalidated each load.
 app.use(express.static(publicDir, {
+    index: false,
     setHeaders(res, filePath) {
         if (CODE_FILE.test(filePath)) res.setHeader('Cache-Control', 'no-cache');
+        else if (/\.(bin|woff2)$/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=604800');
     },
 }));
 
@@ -87,8 +93,8 @@ const upload = multer({
 /* ------------------------------------------------------------------ *
  * Song schema
  *
- * GITARPLK is guitar-only. A song record is one guitar arrangement plus the
- * rig it is played through:
+ * A song record is a score with every part of the band (guitars, bass,
+ * drums, keys…) plus the guitar rig it is played through:
  *
  *   {
  *     id, title, artist, album, year, bpm, status, difficulty,
@@ -107,13 +113,33 @@ const upload = multer({
  *   ascii     legacy ASCII tab (song.tab)
  *   none      rig only, no score yet
  *
- * There is deliberately no `tracks[]` array and no `instrument` field: bass
- * and drum parts are not representable. Legacy multi-instrument records are
- * migrated on read by `migrateLegacySong`, which keeps the guitar part and
- * discards the rest.
+ * The parts live in the score itself (the Guitar Pro file or the gplk
+ * JSON), not in the record. `tuning`, `capo` and `rig` describe the main
+ * guitar part. Very old records with a `tracks[]` array of ASCII tabs are
+ * migrated on read by `migrateLegacySong`.
+ *
+ * Starter songs (public/starter/) are public-domain arrangements served
+ * from the code, read-only, with ids from 100001 up.
  * ------------------------------------------------------------------ */
 
 const SCORE_FORMATS = new Set(['gp', 'gplk', 'alphatex', 'ascii', 'none']);
+
+/** Kinds of part a score can hold (public/engine/instruments.js), for the song tiles. */
+const PART_KINDS = new Set(['electric', 'acoustic', 'bass', 'drums', 'keys', 'strings', 'winds', 'synth', 'voice']);
+
+function cleanKinds(raw) {
+    let list = raw;
+    if (typeof raw === 'string') {
+        try {
+            list = JSON.parse(raw);
+        } catch {
+            return undefined;
+        }
+    }
+    if (!Array.isArray(list)) return undefined;
+    const kinds = [...new Set(list.filter((k) => PART_KINDS.has(k)))];
+    return kinds.length ? kinds : undefined;
+}
 
 /** Upper bound for an inline gplk score, serialised. */
 const MAX_GPLK_BYTES = 2 * 1024 * 1024;
@@ -130,13 +156,15 @@ function validateGplk(data) {
     if (!Array.isArray(data.masterBars) || !data.masterBars.length || data.masterBars.length > 4000) {
         throw new Error('Editor score needs 1-4000 measures (score data is empty or invalid)');
     }
-    if (!Array.isArray(data.tracks) || !data.tracks.length || data.tracks.length > 16) {
-        throw new Error('Editor score needs 1-16 tracks (score data is empty or invalid)');
+    if (!Array.isArray(data.tracks) || !data.tracks.length || data.tracks.length > 24) {
+        throw new Error('Editor score needs 1-24 tracks (score data is empty or invalid)');
     }
     for (const track of data.tracks) {
         const strings = Array.isArray(track && track.strings) ? track.strings.length : 0;
-        if (strings < 6 || strings > 8) {
-            throw new Error(`A guitar track needs 6-8 strings, got ${strings}. GITARPLK is guitar-only.`);
+        // Drum kits and parts written as pitches have no strings; fretted
+        // parts have 4-8 (bass to 8-string guitar).
+        if (strings > 8 || (strings > 0 && strings < 4)) {
+            throw new Error(`A fretted track needs 4-8 strings, got ${strings}.`);
         }
         if (!Array.isArray(track.measures)) throw new Error('Editor score data is empty or invalid');
     }
@@ -213,12 +241,10 @@ function normalizeSong(incoming, id) {
         ? incoming.tuningPitches.map((p) => String(p).trim()).filter(Boolean)
         : [];
 
-    // A guitar staff has 6-8 strings. Anything else is a different instrument
-    // (a 4-string tuning would be a bass) and is rejected rather than coerced.
-    if (pitches.length && (pitches.length < 6 || pitches.length > 8)) {
-        throw new Error(
-            `A guitar tuning needs 6-8 strings, got ${pitches.length}. GITARPLK is guitar-only.`
-        );
+    // The record's tuning is the main part's: a guitar (6-8 strings) or,
+    // for a bass-led song, a bass (4-5 strings).
+    if (pitches.length && (pitches.length < 4 || pitches.length > 8)) {
+        throw new Error(`A tuning needs 4-8 strings, got ${pitches.length}.`);
     }
 
     const difficulty = DIFFICULTIES.has(incoming.difficulty)
@@ -243,6 +269,8 @@ function normalizeSong(incoming, id) {
         rig: normalizeRig(incoming.rig),
         source: { format },
     };
+    const kinds = cleanKinds(incoming.kinds);
+    if (kinds && format !== 'none') song.kinds = kinds;
 
     if (format === 'gplk') {
         song.source.data = validateGplk(incoming.source && incoming.source.data);
@@ -307,6 +335,22 @@ function readSongs() {
     return raw.map(migrateLegacySong);
 }
 
+/** Public-domain starter songs that ship with the code (read-only). */
+const STARTER_SONGS = (() => {
+    try {
+        return JSON.parse(fs.readFileSync(path.join(publicDir, 'starter', 'index.json'), 'utf8'));
+    } catch (err) {
+        if (err.code !== 'ENOENT') console.warn('Could not read the starter songs', err.message);
+        return [];
+    }
+})();
+const isStarter = (id) => STARTER_SONGS.some((s) => s.id === id);
+
+/** Starter songs first, then the catalogue in data/songs.json. */
+function listSongs() {
+    return [...STARTER_SONGS, ...readSongs()];
+}
+
 function writeSongs(songs) {
     // Trailing newline matches scripts/seed-songs.mjs, so a round trip through
     // the API (e.g. the verify scripts) leaves the file byte-identical.
@@ -332,7 +376,7 @@ app.get('/api/rig/catalog', (req, res) => {
 
 app.get('/api/songs', (req, res) => {
     try {
-        res.json(readSongs());
+        res.set('Cache-Control', 'no-cache').json(listSongs());
     } catch (err) {
         res.status(500).json({ error: 'Failed to read data' });
     }
@@ -340,7 +384,7 @@ app.get('/api/songs', (req, res) => {
 
 app.get('/api/songs/:id', (req, res) => {
     try {
-        const song = readSongs().find((s) => s.id === Number(req.params.id));
+        const song = listSongs().find((s) => s.id === Number(req.params.id));
         if (!song) return res.status(404).json({ error: 'Song not found' });
         res.json(song);
     } catch (err) {
@@ -371,6 +415,8 @@ app.post('/api/songs', upload.single('score'), (req, res) => {
         }
 
         const song = normalizeSong(incoming, id);
+        // Only an admin can publish a song as approved.
+        if (song.status === 'approved' && !isAdmin(req)) song.status = 'pending';
 
         if (req.file) {
             song.source = { format: 'gp', file: req.file.filename };
@@ -385,7 +431,7 @@ app.post('/api/songs', upload.single('score'), (req, res) => {
         res.status(201).json(song);
     } catch (err) {
         // Normalisation errors are the user's to fix; anything else is ours.
-        const isValidation = /required|empty|guitar-only|strings|score/i.test(err.message);
+        const isValidation = /required|empty|strings|score|tuning|tracks/i.test(err.message);
         if (!isValidation) console.error(err);
         res.status(isValidation ? 400 : 500).json({
             error: isValidation ? err.message : 'Failed to save song',
@@ -399,12 +445,22 @@ function removeScoreFile(file) {
     fs.rm(path.join(scoresDir, path.basename(file)), { force: true }, () => {});
 }
 
+/** True when the request carries the admin token (constant-time compare). */
+function isAdmin(req) {
+    if (!ADMIN_TOKEN) return false;
+    const header = String(req.get('authorization') || '');
+    const given = Buffer.from(header.replace(/^Bearer\s+/i, ''));
+    const expected = Buffer.from(ADMIN_TOKEN);
+    return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
 /**
- * Attaches (or replaces) the Guitar Pro file of an existing song.
+ * Attaches the Guitar Pro file of a song that has no score yet. Replacing a
+ * score that is already there needs the admin token.
  *
  * multipart/form-data with a single `score` file - the same extension and
- * size limits as a new upload. The song becomes playable and approved; a
- * previously uploaded file is removed so replacements don't pile up.
+ * size limits as a new upload. The song becomes playable; a previously
+ * uploaded file is removed so replacements don't pile up.
  */
 app.post('/api/songs/:id/score', upload.single('score'), (req, res) => {
     try {
@@ -414,13 +470,23 @@ app.post('/api/songs/:id/score', upload.single('score'), (req, res) => {
         const song = songs.find((s) => s.id === Number(req.params.id));
         if (!song) {
             removeScoreFile(req.file.filename);
-            return res.status(404).json({ error: 'Song not found' });
+            return res.status(isStarter(Number(req.params.id)) ? 403 : 404).json({
+                error: isStarter(Number(req.params.id)) ? 'Starter songs cannot be changed' : 'Song not found',
+            });
+        }
+        const hasScore = song.source && song.source.format && song.source.format !== 'none';
+        if (hasScore && !isAdmin(req)) {
+            removeScoreFile(req.file.filename);
+            return res.status(403).json({ error: 'This song already has a tab; only an admin can replace it' });
         }
 
         const previous = song.source && song.source.format === 'gp' ? song.source.file : null;
 
         song.source = { format: 'gp', file: req.file.filename };
         song.status = 'approved';
+        const kinds = cleanKinds(req.body && req.body.kinds);
+        if (kinds) song.kinds = kinds;
+        else delete song.kinds;
         delete song.tab;
         writeSongs(songs);
 
@@ -434,8 +500,11 @@ app.post('/api/songs/:id/score', upload.single('score'), (req, res) => {
     }
 });
 
-/** Removes a song and, if it owned an uploaded score, that file too. */
+/** Removes a song and, if it owned an uploaded score, that file too. Admin only. */
 app.delete('/api/songs/:id', (req, res) => {
+    if (!isAdmin(req)) {
+        return res.status(403).json({ error: 'Deleting songs needs the admin token' });
+    }
     try {
         const songs = readSongs();
         const index = songs.findIndex((s) => s.id === Number(req.params.id));
@@ -455,12 +524,78 @@ app.delete('/api/songs/:id', (req, res) => {
     }
 });
 
-// Multer rejections (bad extension, oversized file) arrive here.
-app.use((err, req, res, next) => {
-    if (err) return res.status(400).json({ error: err.message });
-    next();
+/* ------------------------------------------------------------------ *
+ * Pages (server-rendered, see site/render.js)
+ * ------------------------------------------------------------------ */
+
+let site = null;
+
+/** Wraps an async page handler: HTML, never cached by the browser as-is. */
+function pageRoute(render) {
+    return async (req, res, next) => {
+        try {
+            const html = await render(req, res);
+            if (html === undefined) return; // the handler answered (redirect)
+            if (html === null) return next();
+            res.set('Cache-Control', 'no-cache').type('html').send(html);
+        } catch (err) {
+            next(err);
+        }
+    };
+}
+
+app.get('/index.html', (req, res) => res.redirect(301, '/'));
+app.get('/', pageRoute((req) => site.renderHome(req)));
+
+app.get('/tab/:slug', pageRoute((req, res) => {
+    const id = site.slug.songIdFromPath(`/tab/${req.params.slug}`);
+    const song = id !== null && listSongs().find((s) => s.id === id);
+    if (!song) return null;
+    // One address per song: old or mistyped words redirect to the real one.
+    const canonical = site.slug.songPath(song);
+    if (req.path !== canonical) {
+        res.redirect(301, canonical);
+        return undefined;
+    }
+    return site.renderSong(req, song);
+}));
+
+app.get('/artist/:slug', pageRoute((req) => site.renderHome(req, { artist: req.params.slug })));
+app.get('/how-to-read-tabs', pageRoute((req) => site.renderGuide(req)));
+
+app.get('/sitemap.xml', async (req, res, next) => {
+    try {
+        res.type('application/xml').set('Cache-Control', 'public, max-age=3600').send(await site.sitemap(req));
+    } catch (err) {
+        next(err);
+    }
+});
+app.get('/robots.txt', (req, res) => res.type('text/plain').send(site.robots(req)));
+
+// Anything else: a real 404 (JSON for the API, a page for people).
+app.use((req, res) => {
+    if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found' });
+    res.status(404).set('Cache-Control', 'no-cache').type('html').send(site.renderNotFound(req));
 });
 
-app.listen(PORT, () => {
-    console.log(`GITARPLK is running on http://localhost:${PORT}`);
+// Multer rejections (bad extension, oversized file) arrive here.
+app.use((err, req, res, next) => {
+    if (err instanceof multer.MulterError || /Unsupported score format/.test(err.message)) {
+        return res.status(400).json({ error: err.message });
+    }
+    console.error(err);
+    if (req.path.startsWith('/api/')) return res.status(500).json({ error: 'Server error' });
+    res.status(500).type('text').send('Server error');
 });
+
+createSite({ publicDir, scoresDir, buildId, listSongs })
+    .then((created) => {
+        site = created;
+        app.listen(PORT, () => {
+            console.log(`GITARPLK is running on http://localhost:${PORT}`);
+        });
+    })
+    .catch((err) => {
+        console.error('Could not start GITARPLK', err);
+        process.exit(1);
+    });

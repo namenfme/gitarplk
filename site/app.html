@@ -3,12 +3,32 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="theme-color" content="#0e1014">
-    <title>GITARPLK - Guitar Tabs &amp; Rigs</title>
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}">
+{{head}}
+    <meta name="theme-color" content="#151412" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f7fafb" media="(prefers-color-scheme: light)">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="preload" href="/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <script>
+        // Theme before first paint: the saved choice, else the system's.
+        (function () {
+            var theme;
+            try { theme = localStorage.getItem('gitarplk.theme'); } catch (e) {}
+            if (theme !== 'light' && theme !== 'dark') {
+                theme = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+            }
+            document.documentElement.setAttribute('data-theme', theme);
+        })();
+    </script>
     <link rel="stylesheet" href="style.css">
     <script type="module" src="app.js"></script>
+    <script type="application/json" id="page-data">{{data}}</script>
 </head>
-<body>
+<body data-view="{{view}}">
     <!-- SVG icon sprite -->
     <svg width="0" height="0" style="position:absolute" aria-hidden="true">
         <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/></symbol>
@@ -28,7 +48,25 @@
         <symbol id="i-zoom-out" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5M8 10.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
         <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M8.5 13h7M8.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
         <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.2 14.6A8.5 8.5 0 0 1 9.4 3.8a8.5 8.5 0 1 0 10.8 10.8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L20.5 20.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+        <symbol id="i-pick" viewBox="0 0 24 24"><path d="M12 2.2c5 0 9.3 1.7 9.3 5.3 0 4.8-5 11.9-7.7 14.5a2.3 2.3 0 0 1-3.2 0C7.7 19.4 2.7 12.3 2.7 7.5 2.7 3.9 7 2.2 12 2.2z" fill="currentColor"/></symbol>
+        <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7.2 4.5 3.5 4.8v13.4c3.7-.3 6.5.2 8.5 1.7 2-1.5 4.8-2 8.5-1.7V4.8C16.8 4.5 14 5 12 6.5zM12 6.5v13.4" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+        <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M4.5 14.5v3.5a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-electric" viewBox="0 0 24 24"><path d="M20.5 3.5l-1 1M18.8 5.2l-7.2 7.2M10.4 9.8c-1.9-.5-3.6.3-4.2 1.8-.4 1-.3 1.6-1.3 2.3-1.6 1.1-2 3-.9 4.6 1.3 2 4.1 2.4 5.8 1 .9-.8 1.1-1.8 2.3-2.3 1.4-.6 2.6-1.3 2.9-2.8.2-1.1-.3-2.2-1-2.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="15.2" r="1.2" fill="currentColor"/></symbol>
+        <symbol id="i-acoustic" viewBox="0 0 24 24"><path d="M20.5 3.5l-1 1M18.8 5.2l-5.6 5.6M11.6 9.7c-2.3-1.2-5-.7-6.6 1.1-1 1.1-.9 2-1.9 2.9-1.4 1.4-1.4 3.7.3 5.1 1.6 1.5 3.9 1.3 5.1-.1.9-1 1.8-.9 2.9-1.9 1.8-1.6 2.3-4.3 1.1-6.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="10.2" cy="13.8" r="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+        <symbol id="i-bass" viewBox="0 0 24 24"><path d="M21 3l-1.2 1.2M19.6 2.4l1.9 1.9M18.4 5.6l-8 8M8.8 11.9c-1.6-.2-3 .5-3.5 1.7-.3.8-.2 1.3-1 1.9-1.4.9-1.8 2.7-.8 4.1 1.1 1.7 3.6 2 5.1.8.8-.7 1-1.5 2-2 1.2-.5 2.2-1.1 2.4-2.4.1-.9-.2-1.8-.8-2.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-drums" viewBox="0 0 24 24"><ellipse cx="12" cy="10.5" rx="7.5" ry="2.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 10.5v6.2c0 1.6 3.4 2.8 7.5 2.8s7.5-1.2 7.5-2.8v-6.2M8 13.2v5.9M16 13.2v5.9M6.5 3.5l4 5M17.5 3.5l-4 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+        <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7.5 5.5v13M12 5.5v13M16.5 5.5v13" stroke="currentColor" stroke-width="1.5"/><path d="M6 5.5h3v6.5H6zM10.5 5.5h3v6.5h-3zM15 5.5h3v6.5h-3z" fill="currentColor"/></symbol>
+        <symbol id="i-strings" viewBox="0 0 24 24"><path d="M12 2.8c1.6 0 2.7 1.2 2.7 2.8 0 1.3-.9 2-.9 3 0 1 1.6 1.4 1.6 3.3 0 1.4-1.2 2-1.2 3.1 0 1.3 1.6 1.8 1.6 3.6 0 1.9-1.7 2.6-3.8 2.6s-3.8-.7-3.8-2.6c0-1.8 1.6-2.3 1.6-3.6 0-1.1-1.2-1.7-1.2-3.1 0-1.9 1.6-2.3 1.6-3.3 0-1-.9-1.7-.9-3 0-1.6 1.1-2.8 2.7-2.8zM12 8.5v12.5M10.5 12.3h.01M13.5 12.3h.01" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+        <symbol id="i-winds" viewBox="0 0 24 24"><path d="M3.5 10.5h9.5l5-4.5v12l-5-4.5H3.5zM6.5 10.5v3M9.5 10.5v3M18 9v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></symbol>
+        <symbol id="i-synth" viewBox="0 0 24 24"><path d="M2.5 12c1.6-5 3.2-5 4.8 0s3.2 5 4.8 0 3.2-5 4.8 0c.9 2.8 1.8 3.8 2.6 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+        <symbol id="i-voice" viewBox="0 0 24 24"><rect x="8.8" y="3" width="6.4" height="11" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     </svg>
+
+    <a class="skip-link" href="#main">Skip to content</a>
 
     <!-- Top bar -->
     <header class="player-topbar">
@@ -36,10 +74,21 @@
             <button id="btn-toggle-sidebar" class="icon-button" aria-label="Song directory" aria-expanded="false">
                 <svg><use href="#i-menu"/></svg>
             </button>
-            <span class="logo">GITAR<b>PLK</b></span>
+            <a class="logo" href="/" aria-label="GITARPLK home">
+                <span class="logo-mark" aria-hidden="true"><svg><use href="#i-pick"/></svg><svg class="logo-play"><use href="#i-play"/></svg></span>
+                <span class="logo-word">GITAR<b>PLK</b></span>
+            </a>
         </div>
+        <nav class="topnav" aria-label="Site">
+            <a href="/">Tabs</a>
+            <a href="/how-to-read-tabs">How to read tabs</a>
+        </nav>
         <div class="topbar-actions">
-            <button id="btn-toggle-mixer" class="btn-ghost" title="Tracks and tone" aria-label="Tracks and tone">
+            <button id="btn-theme" class="icon-button theme-toggle" type="button" aria-label="Switch to light theme" title="Switch theme">
+                <svg class="when-dark"><use href="#i-sun"/></svg>
+                <svg class="when-light"><use href="#i-moon"/></svg>
+            </button>
+            <button id="btn-toggle-mixer" class="btn-ghost" title="Tracks and sound" aria-label="Tracks and sound">
                 <svg><use href="#i-sliders"/></svg><span class="label">Mixer</span>
             </button>
             <button id="btn-open-modal" class="btn-accent" aria-label="Add song">
@@ -54,33 +103,132 @@
         <!-- Song directory -->
         <aside class="sidebar" aria-label="Song directory">
             <div class="sidebar-header">
-                <input type="search" id="song-search" placeholder="Search songs, artists, tunings" autocomplete="off">
+                <label class="search-field">
+                    <svg aria-hidden="true"><use href="#i-search"/></svg>
+                    <span class="sr-only">Search songs</span>
+                    <input type="search" id="song-search" placeholder="Search songs, artists, tunings" autocomplete="off">
+                </label>
                 <div id="artist-filters" class="artist-filters"></div>
             </div>
-            <ul id="song-list" class="song-list"></ul>
+            <ul id="song-list" class="song-list">
+{{songList}}
+            </ul>
         </aside>
 
         <!-- Workspace -->
-        <main class="workspace">
-            <div id="song-meta-panel" class="meta-panel hidden">
+        <main id="main" class="workspace">
+            <!-- Home: shown when no song is open -->
+            <section id="empty-workspace" class="home{{homeHidden}}">
+                <div class="hero">
+                    <div class="hero-copy">
+                        <h1 class="hero-title">{{heroTitle}}</h1>
+                        <p class="hero-lead">{{heroLead}}</p>
+                        <label class="hero-search search-field">
+                            <svg aria-hidden="true"><use href="#i-search"/></svg>
+                            <span class="sr-only">Search songs and artists</span>
+                            <input type="search" id="home-search" placeholder="Search a song or an artist" autocomplete="off">
+                        </label>
+                        <div class="hero-actions">
+                            <button type="button" class="btn-accent btn-big" data-action="add-song"><svg><use href="#i-upload"/></svg>Add your tab</button>
+                            <a class="btn-ghost btn-big" href="/how-to-read-tabs"><svg><use href="#i-book"/></svg>How to read tabs</a>
+                        </div>
+                    </div>
+                    <figure class="hero-tab" aria-hidden="true">
+                        <div class="ht-staff">
+                            <span class="ht-names"><span>e</span><span>B</span><span>G</span><span>D</span><span>A</span><span>E</span></span>
+                            <div class="ht-field">
+                                <span class="ht-lines"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+                                <span class="ht-bars"><span></span><span></span><span></span></span>
+                                <b class="ht-note" style="--x:3.0;--s:1;--d:0.64s">2</b>
+                                <b class="ht-note" style="--x:8.6;--s:1;--d:0.91s">2</b>
+                                <b class="ht-note" style="--x:14.2;--s:1;--d:1.18s">3</b>
+                                <b class="ht-note" style="--x:19.8;--s:1;--d:1.45s">5</b>
+                                <b class="ht-note" style="--x:3.0;--s:4;--d:0.64s">0</b>
+                                <b class="ht-note" style="--x:28.0;--s:1;--d:1.84s">5</b>
+                                <b class="ht-note" style="--x:33.6;--s:1;--d:2.11s">3</b>
+                                <b class="ht-note" style="--x:39.2;--s:1;--d:2.38s">2</b>
+                                <b class="ht-note" style="--x:44.8;--s:1;--d:2.65s">0</b>
+                                <b class="ht-note" style="--x:28.0;--s:5;--d:1.84s">0</b>
+                                <b class="ht-note" style="--x:53.0;--s:2;--d:3.04s">3</b>
+                                <b class="ht-note" style="--x:58.6;--s:2;--d:3.31s">3</b>
+                                <b class="ht-note" style="--x:64.2;--s:1;--d:3.58s">0</b>
+                                <b class="ht-note" style="--x:69.8;--s:1;--d:3.85s">2</b>
+                                <b class="ht-note" style="--x:53.0;--s:4;--d:3.04s">0</b>
+                                <b class="ht-note" style="--x:78.0;--s:1;--d:4.24s">2</b>
+                                <b class="ht-note" style="--x:84.2;--s:1;--d:4.54s">0</b>
+                                <b class="ht-note" style="--x:90.4;--s:1;--d:4.84s">0</b>
+                                <b class="ht-note" style="--x:78.0;--s:5;--d:4.24s">0</b>
+                                <i class="ht-cursor"></i>
+                            </div>
+                        </div>
+                        <figcaption>Ode to Joy, the first four bars</figcaption>
+                    </figure>
+                </div>
+
+                <section class="home-section" aria-labelledby="featured-title">
+                    <div class="section-head">
+                        <h2 id="featured-title">{{featuredTitle}}</h2>
+                        <span id="featured-count" class="section-count">{{featuredCount}}</span>
+                    </div>
+                    <div id="featured-songs" class="card-grid">
+{{featured}}
+                    </div>
+                    <p id="featured-empty" class="muted-note hidden">No songs match that search.</p>
+                </section>
+
+                <section class="home-section features" aria-labelledby="features-title">
+                    <h2 id="features-title">A practice room in your browser</h2>
+                    <div class="feature-grid">
+                        <article class="feature">
+                            <span class="feature-icon" style="--kind:#ff6b3d"><svg><use href="#i-drums"/></svg></span>
+                            <h3>The whole band</h3>
+                            <p>Guitars, bass, drums and keys each play with their own sound, volume and place in the stereo field. Mute your part and play along.</p>
+                        </article>
+                        <article class="feature">
+                            <span class="feature-icon" style="--kind:#3d8bff"><svg><use href="#i-metronome"/></svg></span>
+                            <h3>Made for practice</h3>
+                            <p>Slow the tempo from 25% to 150%, loop the bars you keep missing, count in and switch the metronome on.</p>
+                        </article>
+                        <article class="feature">
+                            <span class="feature-icon" style="--kind:#22b07d"><svg><use href="#i-file"/></svg></span>
+                            <h3>Guitar Pro and an editor</h3>
+                            <p>Open .gp, .gpx, .gp5, .gp4 and .gp3 files right in the browser, or write a part in the built-in tab editor.</p>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="home-section" aria-labelledby="artists-title">
+                    <div class="section-head">
+                        <h2 id="artists-title">Browse by artist</h2>
+                        <span class="section-count">{{artistCount}}</span>
+                    </div>
+                    <nav class="artist-cloud" aria-label="Artists">
+{{artistLinks}}
+                    </nav>
+                </section>
+{{footer}}
+            </section>
+
+            <!-- Song: title, chips and rig -->
+            <div id="song-meta-panel" class="meta-panel{{songHidden}}">
                 <div class="meta-title-group">
                     <div class="meta-titles">
-                        <h1 id="display-title">Select Song</h1>
-                        <h3 id="display-artist">Artist</h3>
+                        <h1 id="display-title">{{songTitle}}</h1>
+                        <a id="display-artist" class="meta-artist" href="{{artistUrl}}">{{songArtist}}</a>
                     </div>
                     <div class="meta-chips">
-                        <span id="display-status" class="status-badge">Approved</span>
-                        <span id="display-album" class="meta-chip"></span>
-                        <span id="display-difficulty" class="meta-chip"></span>
-                        <span id="display-bpm" class="meta-chip"></span>
-                        <span id="display-tuning" class="meta-chip"></span>
+                        <span id="display-status" class="status-badge hidden"></span>
+                        <span id="display-album" class="meta-chip{{albumHidden}}">{{songAlbum}}</span>
+                        <span id="display-difficulty" class="meta-chip{{difficultyHidden}}">{{songDifficulty}}</span>
+                        <span id="display-bpm" class="meta-chip{{bpmHidden}}">{{songBpm}}</span>
+                        <span id="display-tuning" class="meta-chip{{tuningHidden}}">{{songTuning}}</span>
                         <button id="btn-toggle-rig" class="rig-toggle" type="button"
                                 aria-controls="rig-inspector" aria-expanded="true">Rig ▴</button>
                     </div>
                 </div>
 
                 <div id="rig-inspector" class="rig-inspector">
-                    <div class="rig-card">
+                    <div class="rig-card amp-card">
                         <div class="card-label">Amp head</div>
                         <div id="rig-amp-title" class="card-title">—</div>
                         <div id="rig-amp-knobs" class="knobs-grid"></div>
@@ -104,19 +252,28 @@
                 <p id="rig-notes" class="rig-notes hidden"></p>
             </div>
 
-            <!-- The tab: the renderer fills this scrolling viewport -->
-            <div id="tab-viewport" class="tab-viewport hidden" tabindex="0" aria-label="Tablature">
-                <div id="tab-loading" class="tab-loading hidden">Loading tab…</div>
+            <!-- The score: the renderer fills this scrolling viewport -->
+            <div id="tab-viewport" class="tab-viewport{{viewportHidden}}" tabindex="0" aria-label="Score">
+                <div id="tab-loading" class="tab-loading hidden"><span class="spinner" aria-hidden="true"></span>Loading tab…</div>
+                <section id="song-about" class="song-about{{aboutHidden}}">
+                    <div id="about-body" class="about-body">
+{{about}}
+                    </div>
+{{footer}}
+                </section>
             </div>
-            <p id="tab-hint" class="tab-hint hidden">Tap a note to play from it · long-press bars to loop · pinch to zoom · swipe to move</p>
+            <p id="tab-hint" class="tab-hint hidden">Tap a note to play from there. Long-press bars to loop them, pinch to zoom, swipe sideways to move.</p>
 
-            <div id="no-score-state" class="empty-state hidden">
+            <div id="no-score-state" class="empty-state{{noScoreHidden}}">
                 <div class="empty-icon"><svg><use href="#i-file"/></svg></div>
-                <h2>Rig ready — no tab file yet</h2>
+                <h2>Rig ready, no tab yet</h2>
                 <p>This entry has its full rig but no score. Upload a Guitar Pro file to hear and read the tab.</p>
                 <button id="btn-attach-score" class="btn-accent">Upload a tab for this song</button>
                 <input type="file" id="attach-score-file" accept=".gp,.gp3,.gp4,.gp5,.gpx" hidden>
                 <p id="attach-score-error" class="form-error hidden" role="alert"></p>
+                <div id="no-score-about" class="no-score-about about-body">
+{{noScoreAbout}}
+                </div>
             </div>
 
             <div id="score-error" class="empty-state hidden">
@@ -124,43 +281,30 @@
                 <h2>This tab could not be opened</h2>
                 <p id="score-error-text"></p>
             </div>
-
-            <div id="empty-workspace" class="empty-state">
-                <div class="empty-mark">🎸</div>
-                <h2>Pick a song</h2>
-                <p>Open the directory to choose a tab, or add your own Guitar Pro file.</p>
-            </div>
         </main>
 
-        <!-- Mixer: guitar tracks and amp tone -->
+        <!-- Mixer: every track, its volume and sound -->
         <aside id="mixer-panel" class="mixer-panel" aria-label="Mixer">
             <div class="mixer-header">
-                <h3>Tracks &amp; tone</h3>
-                <span id="mixer-count" class="mixer-count">0 guitar tracks</span>
+                <h3>Tracks &amp; sound</h3>
+                <span id="mixer-count" class="mixer-count">0 tracks</span>
             </div>
-            <div id="mixer-notice" class="mixer-notice hidden"></div>
             <div id="mixer-list" class="mixer-list"></div>
 
             <div class="mixer-section">
-                <div class="panel-title">Amp</div>
-                <div class="segmented" id="tone-picker" role="radiogroup" aria-label="Amp tone">
-                    <button type="button" role="radio" data-tone="clean">Clean</button>
-                    <button type="button" role="radio" data-tone="crunch">Crunch</button>
-                    <button type="button" role="radio" data-tone="drive">Drive</button>
-                </div>
                 <label class="slider-row" for="master-volume">
-                    <span>Volume</span>
+                    <span>Master</span>
                     <input id="master-volume" type="range" min="0" max="130" value="90">
                 </label>
             </div>
             <div class="mixer-legend">
-                <span><b>◉</b> show</span><span><b>M</b> mute</span><span><b>S</b> solo</span>
+                <span><b>M</b> mutes a track</span><span><b>S</b> plays it alone</span>
             </div>
         </aside>
     </div>
 
     <!-- Transport, pinned to the bottom -->
-    <footer id="transport-bar" class="transport-bar is-disabled">
+    <section id="transport-bar" class="transport-bar is-disabled" aria-label="Playback controls">
         <div class="tp-progress-row">
             <span id="tp-time-current" class="tp-time">0:00</span>
             <div class="tp-progress-wrap">
@@ -197,7 +341,7 @@
                     <button id="tp-speed-up" class="tp-btn" aria-label="Faster" disabled><svg><use href="#i-plus"/></svg></button>
                 </div>
                 <div class="tp-group">
-                    <span class="tp-sheet-label">Count-in · zoom</span>
+                    <span class="tp-sheet-label">Count-in, zoom</span>
                     <button id="tp-countin" class="tp-btn tp-toggle" aria-pressed="false" aria-label="Count-in" title="One bar of clicks before playing" disabled><svg><use href="#i-countin"/></svg></button>
                     <button id="tp-zoom-out" class="tp-btn" aria-label="Zoom out" title="Zoom out (−)" disabled><svg><use href="#i-zoom-out"/></svg></button>
                     <span id="tp-zoom-label" class="tp-value">100%</span>
@@ -207,7 +351,7 @@
 
             <span id="tp-status" class="tp-status">Idle</span>
         </div>
-    </footer>
+    </section>
 
     <!-- ============================================================ *
          Add Song
@@ -216,8 +360,8 @@
         <div class="modal-window wide" role="dialog" aria-modal="true" aria-labelledby="add-song-title">
             <div class="modal-header">
                 <div>
-                    <h2 id="add-song-title">Add a guitar tab</h2>
-                    <p class="modal-sub">Song details, the rig it's played through, and the tab.</p>
+                    <h2 id="add-song-title">Add a song</h2>
+                    <p class="modal-sub">Song details, the guitar rig, and the tab: a Guitar Pro file with every part, or one you write here.</p>
                 </div>
                 <button id="btn-close-modal" class="close-btn" aria-label="Close"><svg><use href="#i-x"/></svg></button>
             </div>
@@ -245,7 +389,7 @@
                         <svg><use href="#i-file"/></svg>
                         <div>
                             <b>Start from a Guitar Pro file</b>
-                            <span id="quick-import-text">Drop .gp / .gpx / .gp5 / .gp4 / .gp3 here — title, artist, tempo, tuning and tracks are filled in for you.</span>
+                            <span id="quick-import-text">Drop .gp / .gpx / .gp5 / .gp4 / .gp3 here: title, artist, tempo, tuning and tracks are filled in for you.</span>
                         </div>
                     </div>
 
@@ -291,7 +435,7 @@
                             <input type="number" id="new-capo" value="0" min="0" max="12" inputmode="numeric">
                         </div>
                     </div>
-                    <p class="guitar-only-note">GITARPLK is guitar-only: bass, drum and other parts in a file are left out automatically.</p>
+                    <p class="field-note">Every part of a file is kept: guitars, bass, drums and keys all play. Tuning and capo describe the main guitar part.</p>
                 </section>
 
                 <!-- ---------------- Step 2: rig ---------------- -->
@@ -331,7 +475,7 @@
                                     <button type="button" id="btn-add-custom-pedal" class="sm-btn">+ Custom pedal</button>
                                 </div>
                                 <div id="pedal-chain" class="pedal-chain"></div>
-                                <p id="pedal-empty" class="muted-note">No pedals yet — straight into the amp.</p>
+                                <p id="pedal-empty" class="muted-note">No pedals yet: straight into the amp.</p>
                             </div>
                             <div class="form-row">
                                 <label for="new-rig-notes">Tone notes</label>
@@ -348,7 +492,7 @@
                             </div>
                             <div class="preview-card">
                                 <div class="card-label">Pedals</div>
-                                <div id="pv-pedals" class="pedals-list"><span class="muted-note">No pedals active</span></div>
+                                <div id="pv-pedals" class="pedals-list"><span class="muted-note">No pedals, straight into the amp</span></div>
                             </div>
                             <div class="preview-card">
                                 <div class="card-label">Tuning</div>
@@ -369,7 +513,7 @@
                         </label>
                         <label class="format-option">
                             <input type="radio" name="score-format" value="gplk">
-                            <span class="format-pill"><b>Write it</b><small>Simple tab editor</small></span>
+                            <span class="format-pill"><b>Write it</b><small>Tab editor, guitar and bass</small></span>
                         </label>
                         <label class="format-option">
                             <input type="radio" name="score-format" value="none">
@@ -398,7 +542,12 @@
                     <!-- Editor -->
                     <div class="format-pane" data-format="gplk">
                         <div class="editor" id="editor">
-                            <div class="editor-toolbar" role="toolbar" aria-label="Note duration and techniques">
+                            <div class="editor-toolbar" role="toolbar" aria-label="Part, note duration and techniques">
+                                <div class="ed-group ed-tracks" aria-label="Part">
+                                    <select id="ed-track" aria-label="Part being edited"></select>
+                                    <button type="button" id="ed-add-guitar" title="Add a guitar part">+ guitar</button>
+                                    <button type="button" id="ed-add-bass" title="Add a bass part">+ bass</button>
+                                </div>
                                 <div class="ed-group" id="ed-durations" aria-label="Duration">
                                     <button type="button" data-duration="1" title="Whole">1</button>
                                     <button type="button" data-duration="2" title="Half">½</button>
@@ -427,7 +576,7 @@
                             </div>
                             <div id="editor-viewport" class="tab-viewport editor-viewport" tabindex="0" aria-label="Tab editor"></div>
                             <div class="editor-status">
-                                <span id="ed-position">Bar 1 · beat 1 · string 1</span>
+                                <span id="ed-position">Bar 1, beat 1, string 1</span>
                                 <span id="ed-fill" class="ed-fill"></span>
                                 <button type="button" id="ed-play" class="sm-btn">▶ Listen</button>
                             </div>
@@ -439,7 +588,7 @@
                                 <button type="button" data-key="ArrowLeft" aria-label="Previous beat">←</button><button type="button" data-key="ArrowUp" aria-label="Higher string">↑</button>
                                 <button type="button" data-key="ArrowDown" aria-label="Lower string">↓</button><button type="button" data-key="ArrowRight" aria-label="Next beat">→</button>
                             </div>
-                            <p class="pane-hint">Tap a spot on the tab, then type a fret (two digits for 10–24). Arrows move, Delete clears, x is a dead note.</p>
+                            <p class="pane-hint">Tap a spot on the tab, then type a fret (two digits for 10–24). Arrows move, Delete clears, x is a dead note. Parts from an imported file keep playing while you edit one.</p>
                         </div>
                     </div>
 
@@ -456,8 +605,8 @@
                 <div id="form-error" class="form-error hidden" role="alert"></div>
                 <div class="footer-actions">
                     <button type="button" id="btn-cancel-modal" class="btn-plain">Cancel</button>
-                    <button type="button" id="btn-prev-step" class="btn-ghost" disabled>← Back</button>
-                    <button type="button" id="btn-next-step" class="btn-ghost">Next →</button>
+                    <button type="button" id="btn-prev-step" class="btn-ghost" disabled>Back</button>
+                    <button type="button" id="btn-next-step" class="btn-ghost">Next</button>
                     <button type="button" id="btn-submit-song" class="btn-accent">Save song</button>
                 </div>
             </div>

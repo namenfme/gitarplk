@@ -1,6 +1,7 @@
 /**
  * Mobile check: layout audit, playback and gestures on phone viewports.
  * Run with: npm run verify:mobile   (starts its own server on a temp copy of data/)
+ * or for some devices only: node scripts/verify-mobile.mjs --devices=iphoneSE,pixel7
  *
  * Devices, portrait and landscape: a 360x740 Android, iPhone SE (375x667),
  * iPhone 13 (390x844) and Pixel 7 (412x915).
@@ -30,18 +31,23 @@ const MIN_INPUT_FONT = 16;
 
 const { check, summary } = createChecks({ quiet: true });
 
-const DEVICES = [
+const ALL_DEVICES = [
   ['android360', { ...devices['Galaxy S9+'], viewport: { width: 360, height: 740 } }],
   ['iphoneSE', devices['iPhone SE']],
   ['iphone13', devices['iPhone 13']],
   ['pixel7', devices['Pixel 7']],
 ];
+// `--devices=android360,iphoneSE` runs only those, so the set can be split
+// across processes that run at the same time.
+const only = (process.argv.find((a) => a.startsWith('--devices=')) || '').slice(10).split(',').filter(Boolean);
+const DEVICES = only.length ? ALL_DEVICES.filter(([name]) => only.includes(name)) : ALL_DEVICES;
+if (!DEVICES.length) throw new Error(`No such device: ${only.join(', ')}`);
 
 /* ------------------------------------------------------------------ *
  * Static checks
  * ------------------------------------------------------------------ */
 
-const html = fs.readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const html = fs.readFileSync(new URL('../site/app.html', import.meta.url), 'utf8');
 const css = fs.readFileSync(new URL('../public/style.css', import.meta.url), 'utf8');
 
 check('viewport meta opts into viewport-fit=cover', /viewport-fit=cover/.test(html));
@@ -127,8 +133,9 @@ function audit({ MIN_TAP, MIN_INPUT_FONT }) {
 
   // Controls hidden behind the fixed transport bar (unreachable unless their
   // container can scroll them clear of it).
+  // (Pages without a song, the home and artist pages, have no transport bar.)
   const bar = document.querySelector('#transport-bar');
-  if (bar && !document.querySelector('.modal-overlay:not(.hidden)')) {
+  if (bar && getComputedStyle(bar).display !== 'none' && !document.querySelector('.modal-overlay:not(.hidden)')) {
     const top = bar.getBoundingClientRect().top;
     for (const el of targets) {
       if (!isShown(el) || bar.contains(el)) continue;

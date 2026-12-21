@@ -12,9 +12,8 @@
  *   - the built-in editor, saved as GITARPLK's own 'gplk' JSON score
  *   - nothing ("rig only")
  *
- * Guitar only. There is no instrument picker, and the tuning list contains
- * only six- to eight-string guitar tunings, so a bass or drum part cannot be
- * entered here in the first place.
+ * Every part of a file is kept - guitars, bass, drums, keys - and plays in
+ * the preview. The rig and tuning fields describe the main guitar part.
  *
  * Picklist contents (tunings, amps, cabs, pedals, amp knob names) come from
  * /api/rig/catalog so the form and the server agree on one vocabulary.
@@ -25,8 +24,11 @@ import { TabRenderer } from '../engine/renderer.js';
 import { TabEditor } from '../engine/editor.js';
 import { Player } from '../engine/player.js';
 import { serializeSong, midiToName, nameToMidi, buildTimeline, STANDARD_TUNING } from '../engine/model.js';
-import { partitionTracks } from './guitar-tracks.js';
+import { defaultTrack } from '../engine/player.js';
+import { instrumentOf } from '../engine/instruments.js';
 import { formatTime } from './ui-transport.js';
+import { describe } from './ui-mixer.js';
+import { partKinds } from './song-page.js';
 
 const STEPS = ['tab-info', 'tab-rig', 'tab-score'];
 const QUICK_IMPORT_TEXT = 'Drop .gp / .gpx / .gp5 / .gp4 / .gp3 here — title, artist, tempo, tuning and tracks are filled in for you.';
@@ -36,7 +38,7 @@ export class AddSongDashboard {
    * @param {object} options
    * @param {() => Promise<void>} options.onSaved - called after a successful save
    * @param {() => string[]} options.getArtists - existing artists, for autocomplete
-   * @param {import('../engine/audio.js').GuitarAudio} [options.audio] - shared synth for "Listen"
+   * @param {import('../engine/audio.js').BandAudio} [options.audio] - shared sound engine for "Listen"
    */
   constructor({ onSaved, getArtists, audio }) {
     this.onSaved = onSaved;
@@ -44,7 +46,7 @@ export class AddSongDashboard {
     this.audio = audio;
     this.gpFileObject = null; // the chosen Guitar Pro File
     this.gpSong = null; // its parsed model
-    this.gpGuitars = [];
+    this.gpShow = 0; // the part previewed (and opened in the editor)
     this.autoFilled = new Set(); // fields last written by the importer
     this.previewRenderer = null;
     this.editor = null;
@@ -282,7 +284,7 @@ export class AddSongDashboard {
     els.gpToEditor.addEventListener('click', () => {
       if (!this.gpSong) return;
       const editor = this._ensureEditor();
-      editor.load(this.gpSong, this.gpGuitars[0] ?? 0);
+      editor.load(this.gpSong, this.gpShow);
       document.querySelector('input[name="score-format"][value="gplk"]').checked = true;
       this._showFormat('gplk');
     });
@@ -334,6 +336,7 @@ export class AddSongDashboard {
       keypad: document.getElementById('editor-keypad'),
       position: document.getElementById('ed-position'),
       fill: document.getElementById('ed-fill'),
+      trackSelect: document.getElementById('ed-track'),
     });
     const listen = document.getElementById('ed-play');
     listen.addEventListener('click', () => {
@@ -366,21 +369,20 @@ export class AddSongDashboard {
     els.gpFileName.textContent = `Reading ${file.name}…`;
     try {
       const song = await parseGuitarPro(await file.arrayBuffer());
-      const { guitars, rejected } = partitionTracks(song);
-      if (!guitars.length) throw new Error('it has no guitar part (bass, drums and other parts are not supported)');
+      if (!song.tracks.length) throw new Error('it has no tracks');
       this.gpFileObject = file;
       this.gpSong = song;
-      this.gpGuitars = guitars.map((t) => song.tracks.indexOf(t));
-      this._autofill(song, song.tracks[this.gpGuitars[0]]);
-      this._renderGpSummary(song, rejected);
-      this._renderPreview(song, this.gpGuitars[0]);
+      this.gpShow = defaultTrack(song);
+      this._autofill(song, song.tracks[this.gpShow]);
+      this._renderGpSummary(song);
+      this._renderPreview(song, this.gpShow);
 
       document.querySelector('input[name="score-format"][value="gp"]').checked = true;
       this._showFormat('gp');
       els.gpFileName.textContent = file.name;
       els.gpFileName.classList.add('has-file');
       els.quickImport.classList.add('has-file');
-      els.quickImportText.textContent = `${file.name} — ${this.gpGuitars.length} guitar part${this.gpGuitars.length === 1 ? '' : 's'}, ${song.masterBars.length} bars. Check the details below; the preview is in step 3.`;
+      els.quickImportText.textContent = `${file.name} — ${partsSummary(song)}, ${song.masterBars.length} bars. Check the details below; the preview is in step 3.`;
     } catch (error) {
       this.gpFileObject = null;
       this.gpSong = null;
@@ -409,7 +411,12 @@ export class AddSongDashboard {
     els.bpm.value = String(Math.round(song.tempo));
     els.capo.value = String(track.capo || 0);
 
-    // Tuning: match a catalog entry by pitch, else add the file's own.
+    // Tuning (of a guitar part): match a catalog entry by pitch, else add the file's own.
+    if (!track.strings || track.strings.length < 6) {
+      if (!els.presetName.value.trim() && song.artist) els.presetName.value = `${song.artist} tone`;
+      this._refreshPreview();
+      return;
+    }
     const names = track.strings.map(midiToName);
     const tunings = this.catalog.tunings;
     let index = tunings.findIndex(
@@ -430,7 +437,7 @@ export class AddSongDashboard {
     this._refreshPreview();
   }
 
-  _renderGpSummary(song, rejected) {
+  _renderGpSummary(song) {
     const { els } = this;
     const facts = [
       ['Format', { gp345: 'Guitar Pro 3–5', gpx: 'Guitar Pro 6', gp7: 'Guitar Pro 7+' }[song.sourceFormat] || 'Guitar Pro'],
@@ -442,11 +449,19 @@ export class AddSongDashboard {
       .map(([k, v]) => `<div><span>${escapeHtml(k)}</span><b>${escapeHtml(v)}</b></div>`)
       .join('');
     const rows = song.tracks.map((track, i) => {
-      const kept = this.gpGuitars.includes(i);
-      const reason = kept ? '' : (rejected.find((r) => r.name === track.name) || {}).reason || 'not a guitar';
-      return `<li class="${kept ? 'kept' : 'dropped'}"><span>${escapeHtml(track.name || `Track ${i + 1}`)}</span><small>${kept ? `${track.strings.length} strings` : `skipped: ${escapeHtml(reason)}`}</small></li>`;
+      const info = instrumentOf(track);
+      return `<li><button type="button" data-track="${i}" aria-pressed="${i === this.gpShow}" style="--kind:${info.color}">
+        <svg aria-hidden="true"><use href="#i-${info.kind}"/></svg>
+        <span>${escapeHtml(track.name || `Track ${i + 1}`)}</span><small>${escapeHtml(describe(track, info))}</small></button></li>`;
     });
-    els.gpTracks.innerHTML = `<ul>${rows.join('')}</ul>`;
+    els.gpTracks.innerHTML = `<p class="gp-tracks-hint">All ${song.tracks.length} part${song.tracks.length === 1 ? '' : 's'} are kept. Tap one to preview it.</p><ul>${rows.join('')}</ul>`;
+    els.gpTracks.querySelectorAll('[data-track]').forEach((button) => {
+      button.addEventListener('click', () => {
+        this.gpShow = Number(button.dataset.track);
+        els.gpTracks.querySelectorAll('[data-track]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+        this._renderPreview(this.gpSong, this.gpShow);
+      });
+    });
     els.gpSummary.classList.remove('hidden');
   }
 
@@ -622,16 +637,16 @@ export class AddSongDashboard {
     els.pvKnobs.innerHTML = Object.entries(rig.amp.settings)
       .map(
         ([knob, value]) =>
-          `<div class="knob-unit"><span>${escapeHtml(knob)}</span><strong>${value}</strong></div>`
+          `<div class="knob-unit" style="--v:${Number(value) || 0}"><i class="knob-dial" aria-hidden="true"></i><strong>${value}</strong><span>${escapeHtml(knob)}</span></div>`
       )
       .join('');
 
     const named = rig.pedals.filter((p) => p.model);
     els.pvPedals.innerHTML = named.length
       ? named
-          .map((p) => `<div class="pedal-row">• ${escapeHtml(p.model)}</div>`)
+          .map((p) => `<div class="pedal-row" data-type="${escapeHtml(String(p.type || '').toLowerCase())}"><span class="pedal-name">${escapeHtml(p.model)}</span></div>`)
           .join('')
-      : '<span class="muted-note">No Pedals Active</span>';
+      : '<span class="muted-note">No pedals, straight into the amp</span>';
   }
 
   /* ------------------------------------------------------------------ *
@@ -776,11 +791,18 @@ export class AddSongDashboard {
     };
   }
 
+  /** Kinds of part (guitar, bass, drums…) in the score being saved, for the song tiles. */
+  _kinds(format) {
+    if (format === 'gp' && this.gpSong) return partKinds(this.gpSong);
+    if (format === 'gplk' && this.editor && this.editor.song) return partKinds(this.editor.song);
+    return undefined;
+  }
+
   async _submit() {
     if (this.isSaving) return;
 
     const format = document.querySelector('input[name="score-format"]:checked').value;
-    const meta = this._collectMeta();
+    const meta = { ...this._collectMeta(), kinds: this._kinds(format) };
 
     if (!meta.artist || !meta.title) {
       this._goToStep(0);
@@ -854,6 +876,19 @@ export class AddSongDashboard {
 /* ------------------------------------------------------------------ *
  * Helpers
  * ------------------------------------------------------------------ */
+
+/** "2 guitars, bass, drums" */
+function partsSummary(song) {
+  const counts = new Map();
+  for (const track of song.tracks) {
+    const { kind } = instrumentOf(track);
+    const name = kind === 'electric' || kind === 'acoustic' ? 'guitar' : { drums: 'drums', bass: 'bass', keys: 'keys', voice: 'vocals' }[kind] || kind;
+    counts.set(name, (counts.get(name) || 0) + 1);
+  }
+  return [...counts]
+    .map(([name, n]) => (n === 1 ? name : { guitar: `${n} guitars`, bass: `${n} basses` }[name] || `${n}× ${name}`))
+    .join(', ');
+}
 
 function fillDatalist(datalist, values) {
   if (!datalist) return;

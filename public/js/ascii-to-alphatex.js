@@ -18,9 +18,9 @@
  */
 
 /*
- * GUITAR ONLY. This converter emits a single six-plus-string guitar staff.
- * Bass and drum handling was removed deliberately - see guitar-tracks.js for
- * the matching filter applied to imported Guitar Pro scores.
+ * This converter emits a single six-plus-string guitar staff: legacy ASCII
+ * records only ever held one guitar part. Full arrangements (bass, drums,
+ * keys) arrive as Guitar Pro files or editor scores instead.
  */
 
 // Default guitar tunings, written string 1 (highest) first, as alphaTex expects.
@@ -307,10 +307,9 @@ function escapeTex(text) {
  * Converts a song record from songs.json into a single-guitar-track alphaTex
  * document.
  *
- * Songs are guitar-only: one record carries one guitar arrangement in `tab`,
- * played with the rig described in `song.rig`. Multi-instrument scores only
- * arrive via Guitar Pro upload, and those are filtered to guitar tracks by
- * guitar-tracks.js at load time rather than here.
+ * A legacy record carries one guitar arrangement in `tab`, played with the
+ * rig described in `song.rig`. Multi-instrument scores arrive as Guitar Pro
+ * uploads or editor scores and keep all their tracks.
  *
  * Note that capo is intentionally *not* emitted. alphaTex has no capo metadata
  * keyword, and ASCII tab frets are conventionally written relative to the capo

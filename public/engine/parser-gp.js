@@ -77,6 +77,30 @@ function readStringIntByte(r) {
 
 const TUPLET_DEN = { 1: 1, 3: 2, 5: 4, 6: 4, 7: 4, 9: 8, 10: 8, 11: 8, 12: 8, 13: 8 };
 
+/**
+ * Drums in GP3-5 are notes whose fret is the General MIDI key; a few low
+ * numbers are Guitar Pro's own and map to an articulation id.
+ */
+const GP5_DRUMS = { 27: 42, 28: 60, 32: 31 };
+
+/** GP6 stores a drum as Element (instrument) + Variation (how it is hit). */
+const GP6_DRUMS = [
+  [35, 35, 35], [38, 91, 37], [99, 100, 99], [56, 100, 56], [102, 103, 102], [43, 43, 43], [45, 45, 45],
+  [47, 47, 47], [48, 48, 48], [50, 50, 50], [42, 92, 46], [44, 44, 44], [57, 98, 57], [49, 97, 49],
+  [55, 95, 55], [51, 93, 127], [52, 96, 52],
+];
+
+const GPIF_DYNAMICS = { PPP: 1, PP: 2, P: 3, MP: 4, MF: 5, F: 6, FF: 7, FFF: 8 };
+
+/** Guitar Pro mixer values run 0..16 (volume) and 0..16 with 8 centred (balance). */
+function mixerVolume(value) {
+  return Number.isFinite(value) && value >= 0 ? Math.min(1, value / 16) : 0.8;
+}
+
+function mixerPan(value) {
+  return Number.isFinite(value) && value >= 0 ? Math.max(-1, Math.min(1, (value - 8) / 8)) : 0;
+}
+
 export function parseGp345(bytes) {
   const r = new ByteReader(bytes);
   const versionText = readStringByteLength(r, 30);
@@ -201,14 +225,17 @@ export function parseGp345(bytes) {
       }
     }
     const info = channels[channelIndex] || { program: 25 };
+    const isPercussion = (flags & 0x01) !== 0 || channelIndex === 9;
     song.tracks.push(
       createTrack({
         name: name || `Track ${t + 1}`,
-        strings: tuning.length ? tuning : STANDARD_TUNING.slice(),
+        strings: isPercussion ? [] : tuning.length ? tuning : STANDARD_TUNING.slice(),
         capo: Math.max(0, capo),
-        program: info.program,
+        program: isPercussion ? 0 : info.program,
         channel: channelIndex,
-        isPercussion: (flags & 0x01) !== 0 || channelIndex === 9,
+        isPercussion,
+        volume: mixerVolume(info.volume),
+        pan: mixerPan(info.balance),
       })
     );
   }
@@ -261,6 +288,15 @@ function readGpBeat(r, version, track, voice) {
     if (!(stringFlags & (1 << i))) continue;
     const string = 7 - i; // bit 6 → string 1 (highest)
     const note = readGpNote(r, version, string);
+    if (note.tremolo) {
+      beat.tremolo = note.tremolo;
+      delete note.tremolo;
+    }
+    if (track.isPercussion) {
+      // A tied drum note does not sound again.
+      if (!note.tie) beat.notes.push(drumNote(GP5_DRUMS[note.fret] ?? note.fret, note));
+      continue;
+    }
     if (string > track.strings.length) continue;
     if (beatHarmonic && !note.harmonic) note.harmonic = beatHarmonic;
     if (beat.vibrato) note.vibrato = true;
@@ -271,9 +307,17 @@ function readGpBeat(r, version, track, voice) {
     const flags2 = r.i16();
     if (flags2 & 0x800) r.u8();
   }
-  if (track.isPercussion) beat.notes = [];
   beat.rest = beat.notes.length === 0;
   return beat;
+}
+
+/** A drum hit keeps only what matters for drums: accent, ghost, dynamic. */
+function drumNote(drum, from) {
+  const note = { drum };
+  if (from.accent) note.accent = true;
+  if (from.ghost) note.ghost = true;
+  if (from.dynamic) note.dynamic = from.dynamic;
+  return note;
 }
 
 function readGpChord(r, version) {
@@ -337,7 +381,12 @@ function readGpBeatEffects(r, version, beat) {
     if (version < 400) r.skip(4);
   }
   if (flags2 & 0x04) readBendPoints(r, 60); // whammy bar: not played
-  if (flags & 0x40) r.skip(2); // strokes
+  if (flags & 0x40) {
+    const up = r.i8();
+    const down = r.i8();
+    if (up > 0) beat.stroke = 'up';
+    else if (down > 0) beat.stroke = 'down';
+  }
   if (flags2 & 0x02) r.i8(); // pick stroke
   if (version < 400) {
     if (flags & 0x04) return 'natural';
@@ -382,7 +431,10 @@ function readGpNote(r, version, string) {
     else if (type === 3) note.dead = true;
   }
   if (flags & 0x01 && version < 500) r.skip(2);
-  if (flags & 0x10) r.i8(); // dynamics
+  if (flags & 0x10) {
+    const dynamic = r.i8();
+    if (dynamic >= 1 && dynamic <= 8 && dynamic !== 6) note.dynamic = dynamic;
+  }
   if (flags & 0x20) note.fret = Math.max(0, r.i8());
   if (flags & 0x80) r.skip(2); // fingering
   if (version >= 500) {
@@ -410,7 +462,7 @@ function readGpNoteEffects(r, version, note) {
     if (transition === 1) note.grace.slide = true;
     if (transition === 3) note.grace.legato = true;
   }
-  if (flags2 & 0x04) r.u8(); // tremolo picking
+  if (flags2 & 0x04) note.tremolo = { 1: 8, 2: 16, 3: 32 }[r.u8()] || 16;
   if (flags2 & 0x08) {
     const type = r.i8();
     if (version >= 500) {
@@ -628,6 +680,7 @@ export function parseGpif(xml) {
   // Tracks
   const trackNodes = children(child(root, 'Tracks'), 'Track');
   const staffCounts = [];
+  const articulations = []; // per track: GP7 drum kit, indexed by <InstrumentArticulation>
   for (const node of trackNodes) {
     const staves = children(child(node, 'Staves'), 'Staff');
     staffCounts.push(Math.max(1, staves.length));
@@ -637,19 +690,34 @@ export function parseGpif(xml) {
     const programText = textAt(node, 'GeneralMidi/Program') || textAt(child(child(node, 'Sounds'), 'Sound') || {}, 'MIDI/Program');
     const channelText = textAt(node, 'GeneralMidi/PrimaryChannel') || textAt(node, 'MidiConnection/PrimaryChannel');
     const instrument = child(node, 'Instrument');
+    const generalMidi = child(node, 'GeneralMidi');
     const kitType = textAt(node, 'InstrumentSet/Type');
     const isPercussion =
       kitType === 'drumKit' ||
+      Boolean(generalMidi && generalMidi.attrs.table === 'Percussion') ||
       /drmkt|drums|perc/i.test((instrument && instrument.attrs.ref) || '') ||
       Number(channelText) === 9;
+    const kit = [];
+    for (const element of children(child(child(node, 'InstrumentSet'), 'Elements'), 'Element')) {
+      for (const art of children(child(element, 'Articulations'), 'Articulation')) {
+        const input = ids(textAt(art, 'InputMidiNumbers'))[0];
+        const output = Number(textAt(art, 'OutputMidiNumber'));
+        kit.push(Number.isFinite(input) && input > 0 ? input : Number.isFinite(output) ? output : 38);
+      }
+    }
+    articulations.push(kit);
+    const strip = child(node, 'ChannelStrip') || child(child(node, 'RSE'), 'ChannelStrip');
+    const params = strip ? textAt(strip, 'Parameters').trim().split(/\s+/).map(Number) : [];
     song.tracks.push(
       createTrack({
         name: textAt(node, 'Name') || `Track ${song.tracks.length + 1}`,
-        strings: pitches.length ? pitches.slice().reverse() : [],
+        strings: !isPercussion && pitches.length ? pitches.slice().reverse() : [],
         capo,
-        program: programText ? Number(programText) : 25,
+        program: isPercussion ? 0 : programText ? Number(programText) : 25,
         channel: channelText ? Number(channelText) : song.tracks.length,
-        isPercussion: isPercussion || !pitches.length,
+        isPercussion,
+        volume: params.length > 12 && Number.isFinite(params[12]) ? Math.min(1, Math.max(0, params[12])) : 0.8,
+        pan: params.length > 12 && Number.isFinite(params[11]) ? Math.min(1, Math.max(-1, params[11] * 2 - 1)) : 0,
       })
     );
   }
@@ -674,11 +742,11 @@ export function parseGpif(xml) {
     const barIds = ids(textAt(node, 'Bars'));
     song.tracks.forEach((track, t) => {
       const barNode = barsById.get(barIds[staffOffset[t]]);
-      track.measures.push(readGpifBar(barNode, track));
+      track.measures.push(readGpifBar(barNode, track, articulations[t]));
     });
   });
 
-  function readGpifBar(barNode, track) {
+  function readGpifBar(barNode, track, kit) {
     const measure = createMeasure([]);
     measure.voices = [];
     if (!barNode) return createMeasure([]);
@@ -691,7 +759,7 @@ export function parseGpif(xml) {
       for (const beatId of ids(textAt(voiceNode, 'Beats'))) {
         const beatNode = beatsById.get(beatId);
         if (!beatNode) continue;
-        const beat = readGpifBeat(beatNode, track);
+        const beat = readGpifBeat(beatNode, track, kit);
         if (child(beatNode, 'GraceNotes')) {
           pendingGrace = beat.notes;
           continue;
@@ -711,7 +779,7 @@ export function parseGpif(xml) {
     return measure;
   }
 
-  function readGpifBeat(node, track) {
+  function readGpifBeat(node, track, kit) {
     const rhythm = rhythms.get(Number((child(node, 'Rhythm') || { attrs: {} }).attrs.ref));
     const beat = createBeat({ duration: 4 });
     if (rhythm) {
@@ -727,16 +795,68 @@ export function parseGpif(xml) {
     }
     const text = textAt(node, 'FreeText');
     if (text) beat.text = text;
-    if (track.isPercussion) return beat;
+    const dynamic = GPIF_DYNAMICS[textAt(node, 'Dynamic').trim().toUpperCase()];
+    const tremolo = { '1/2': 8, '1/4': 16, '1/8': 32 }[textAt(node, 'Tremolo')];
+    if (tremolo) beat.tremolo = tremolo;
+    const brush = prop(node, 'Brush');
+    if (brush) {
+      const direction = textAt(brush, 'Direction').toLowerCase();
+      if (direction === 'up' || direction === 'down') beat.stroke = direction;
+    }
 
     for (const noteId of ids(textAt(node, 'Notes'))) {
       const noteNode = notesById.get(noteId);
       if (!noteNode) continue;
-      const note = readGpifNote(noteNode, track);
-      if (note) beat.notes.push(note);
+      const note = track.isPercussion ? readGpifDrum(noteNode, kit) : track.strings.length ? readGpifNote(noteNode, track) : readGpifPitched(noteNode);
+      if (!note) continue;
+      if (dynamic && dynamic !== 6 && !note.dynamic) note.dynamic = dynamic;
+      beat.notes.push(note);
     }
     beat.rest = beat.notes.length === 0;
     return beat;
+  }
+
+  /** Shared by every kind of note: accents and ghost notes. */
+  function readGpifAccents(node, note) {
+    if (child(node, 'AntiAccent')) note.ghost = true;
+    const accent = Number(textAt(node, 'Accent')) || 0;
+    if (accent & (4 | 8)) note.accent = true;
+    return accent;
+  }
+
+  function readGpifDrum(node, kit) {
+    const tie = child(node, 'Tie');
+    if (tie && tie.attrs.destination === 'true') return null;
+    let drum = 38;
+    const index = child(node, 'InstrumentArticulation');
+    const element = prop(node, 'Element');
+    const variation = prop(node, 'Variation');
+    if (element && variation) {
+      const row = GP6_DRUMS[Number(textAt(element, 'Element'))];
+      if (row) drum = row[Number(textAt(variation, 'Variation'))] ?? row[0];
+    } else if (index) {
+      const i = Number(index.text);
+      drum = kit && kit[i] !== undefined ? kit[i] : i;
+    }
+    const note = { drum };
+    readGpifAccents(node, note);
+    return note;
+  }
+
+  /** A note of a part without strings (keys, voice): Octave + Tone. */
+  function readGpifPitched(node) {
+    const octave = prop(node, 'Octave');
+    const tone = prop(node, 'Tone');
+    if (!octave || !tone) return null;
+    const pitch = Number(textAt(octave, 'Number')) * 12 + Number(textAt(tone, 'Step'));
+    if (!(pitch >= 0 && pitch <= 127)) return null;
+    const note = { pitch };
+    const tie = child(node, 'Tie');
+    if (tie && tie.attrs.destination === 'true') note.tie = true;
+    if (child(node, 'Vibrato')) note.vibrato = true;
+    const accent = readGpifAccents(node, note);
+    if (accent & 1) note.staccato = true;
+    return note;
   }
 
   function readGpifNote(node, track) {
@@ -752,10 +872,8 @@ export function parseGpif(xml) {
     if (tie && tie.attrs.destination === 'true') note.tie = true;
     if (child(node, 'Vibrato')) note.vibrato = true;
     if (child(node, 'LetRing')) note.letRing = true;
-    if (child(node, 'AntiAccent')) note.ghost = true;
-    const accent = Number(textAt(node, 'Accent')) || 0;
+    const accent = readGpifAccents(node, note);
     if (accent & 1) note.staccato = true;
-    if (accent & (4 | 8)) note.accent = true;
 
     if (prop(node, 'Muted')) note.dead = true;
     if (prop(node, 'PalmMuted')) note.palmMute = true;

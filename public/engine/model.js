@@ -9,6 +9,13 @@
  *  - String 1 is the HIGHEST string, as written in tablature. `track.strings`
  *    holds MIDI pitches of the open strings in the same order (high → low).
  *  - Durations are note values: 1 whole, 2 half, 4 quarter … 64.
+ *  - Three kinds of note share one shape:
+ *      fretted   { string, fret }    guitars, basses (track.strings set)
+ *      drum      { drum }            percussion tracks: a Guitar Pro
+ *                                    articulation id (GM key 35-81, see
+ *                                    instruments.js)
+ *      pitched   { pitch }           tracks without strings (keys, voice):
+ *                                    a MIDI note number
  *  - Everything here is plain data (JSON-safe); helpers are free functions so
  *    the model can be stored as-is in GITARPLK's own JSON score format.
  */
@@ -16,7 +23,7 @@
 export const QUARTER = 960;
 export const WHOLE = QUARTER * 4;
 export const DURATIONS = [1, 2, 4, 8, 16, 32, 64];
-export const FORMAT_VERSION = 1;
+export const FORMAT_VERSION = 2;
 
 /** Standard tuning, high → low: E4 B3 G3 D3 A2 E2. */
 export const STANDARD_TUNING = [64, 59, 55, 50, 45, 40];
@@ -59,6 +66,8 @@ export function createTrack(props = {}) {
     program: props.program ?? 29,
     channel: props.channel ?? 0,
     isPercussion: Boolean(props.isPercussion),
+    volume: props.volume ?? 0.8, // 0..1, the file's mixer setting
+    pan: props.pan ?? 0, // -1 left .. 1 right
     measures: props.measures || [],
   };
 }
@@ -76,7 +85,8 @@ export function createBeat(props = {}) {
     notes: props.notes || [],
     ...(props.text ? { text: props.text } : {}),
     ...(props.vibrato ? { vibrato: true } : {}),
-    ...(props.tremolo ? { tremolo: props.tremolo } : {}),
+    ...(props.tremolo ? { tremolo: props.tremolo } : {}), // 8 | 16 | 32: tremolo picking
+    ...(props.stroke ? { stroke: props.stroke } : {}), // 'up' | 'down': strummed chord
     ...(props.tempo ? { tempo: props.tempo } : {}),
   };
 }
@@ -91,6 +101,7 @@ export function createBeat(props = {}) {
  *   harmonic   'natural' | 'artificial' | 'pinch' | 'tap' | 'semi' | 'feedback'
  *   harmonicFret  fret of the harmonic node when it differs from `fret`
  *   grace      { fret, legato?, slide? } a grace note played just before
+ *   dynamic    1 ppp … 5 mf, 6 f (the default, omitted), 7 ff, 8 fff
  */
 export function createNote(string, fret, props = {}) {
   return { string, fret, ...props };
@@ -147,7 +158,7 @@ export function finishSong(song, options = {}) {
           beat.start = t;
           beat.ticks = beatTicks(beat);
           beat.rest = !beat.notes.length;
-          beat.notes.sort((a, b) => a.string - b.string);
+          beat.notes.sort(compareNotes);
           t += beat.ticks;
         }
       }
@@ -157,6 +168,24 @@ export function finishSong(song, options = {}) {
   return song;
 }
 
+/** Top to bottom as drawn: string 1 first, then drums by staff line, then high pitches. */
+function compareNotes(a, b) {
+  return noteOrder(a) - noteOrder(b);
+}
+
+function noteOrder(note) {
+  if (note.string !== undefined) return note.string;
+  if (note.pitch !== undefined) return 200 - note.pitch;
+  return note.drum ?? 0;
+}
+
+/** The "lane" a note sounds in: its string, its pitch or its drum. */
+export function laneOf(note) {
+  if (note.string !== undefined) return note.string;
+  if (note.pitch !== undefined) return 100 + note.pitch;
+  return 1000 + (note.drum ?? 0);
+}
+
 /**
  * Walks each string of a track in time order to resolve the techniques that
  * span two notes: tied notes inherit the fret of their origin, and every
@@ -164,6 +193,7 @@ export function finishSong(song, options = {}) {
  * for hammer-ons vs pull-offs, its direction.
  */
 export function linkTechniques(track, { keepDangling = false } = {}) {
+  if (track.isPercussion) return;
   // Ties connect to the directly preceding beat only. Hammer-ons, pull-offs
   // and slides connect to the next note on the same string, unless a rest
   // comes first. A technique with nothing to connect to is dropped rather
@@ -189,10 +219,15 @@ export function linkTechniques(track, { keepDangling = false } = {}) {
         delete note.legatoKind;
       }
       for (const note of beat.notes) {
+        const lane = laneOf(note);
         if (note.tie) {
-          const origin = previous.find((p) => p.string === note.string);
-          if (origin) note.fret = origin.fret;
-          else delete note.tie;
+          const origin = previous.find((p) => laneOf(p) === lane);
+          if (origin && note.string !== undefined) note.fret = origin.fret;
+          else if (!origin) delete note.tie;
+        }
+        if (note.string === undefined) {
+          last.set(lane, note);
+          continue;
         }
         const prev = last.get(note.string);
         if (prev && (prev.legato || prev.slide === 'shift' || prev.slide === 'legato')) {
@@ -230,6 +265,8 @@ export function nameToMidi(name) {
 
 /** The pitch a note sounds at (before bends), capo included. */
 export function notePitch(track, note) {
+  if (note.pitch !== undefined) return note.pitch;
+  if (note.drum !== undefined) return null;
   const open = track.strings[note.string - 1] ?? 40;
   if (note.harmonic === 'natural') return open + harmonicInterval(note.harmonicFret ?? note.fret);
   const fretted = open + track.capo + note.fret;
@@ -383,6 +420,15 @@ export function* beatsOf(track) {
   }
 }
 
+/** Velocity 0..1.1 of a note: its dynamic, then ghost / accent. */
+export function noteVelocity(note) {
+  const dynamic = note.dynamic || 6;
+  let v = (0.8 * (15 + (dynamic - 1) * 16)) / 95;
+  if (note.ghost) v *= 0.55;
+  if (note.accent) v = Math.min(1.1, v * 1.25);
+  return v;
+}
+
 export function countNotes(song) {
   let notes = 0;
   for (const track of song.tracks) {
@@ -399,7 +445,7 @@ export function countNotes(song) {
 
 const NOTE_KEYS = [
   'tie', 'legato', 'slide', 'bend', 'vibrato', 'palmMute', 'dead', 'ghost', 'accent',
-  'letRing', 'staccato', 'harmonic', 'harmonicFret', 'grace',
+  'letRing', 'staccato', 'harmonic', 'harmonicFret', 'grace', 'dynamic',
 ];
 const SLIDES = new Set(['shift', 'legato', 'in-below', 'in-above', 'out-down', 'out-up']);
 const HARMONICS = new Set(['natural', 'artificial', 'pinch', 'tap', 'semi', 'feedback']);
@@ -426,6 +472,9 @@ export function serializeSong(song) {
       strings: track.strings.slice(),
       capo: track.capo || 0,
       program: track.program,
+      ...(track.isPercussion ? { isPercussion: true } : {}),
+      ...(track.volume !== undefined && track.volume !== 0.8 ? { volume: round3(track.volume) } : {}),
+      ...(track.pan ? { pan: round3(track.pan) } : {}),
       measures: track.measures.map((measure) => ({
         voices: measure.voices.map((voice) =>
           voice.map((beat) => {
@@ -434,19 +483,28 @@ export function serializeSong(song) {
             if (beat.tuplet) out.tuplet = { n: beat.tuplet.n, d: beat.tuplet.d };
             if (beat.notes.length) {
               out.notes = beat.notes.map((note) => {
-                const n = { string: note.string, fret: note.fret };
+                let n;
+                if (note.drum !== undefined) n = { drum: note.drum };
+                else if (note.pitch !== undefined) n = { pitch: note.pitch };
+                else n = { string: note.string, fret: note.fret };
                 for (const key of NOTE_KEYS) if (note[key]) n[key] = structuredCloneSafe(note[key]);
                 return n;
               });
             }
             if (beat.text) out.text = beat.text;
             if (beat.vibrato) out.vibrato = true;
+            if (beat.tremolo) out.tremolo = beat.tremolo;
+            if (beat.stroke) out.stroke = beat.stroke;
             return out;
           })
         ),
       })),
     })),
   };
+}
+
+function round3(value) {
+  return Math.round(value * 1000) / 1000;
 }
 
 function structuredCloneSafe(value) {
@@ -489,19 +547,25 @@ export function deserializeSong(data) {
     })
   );
 
-  song.tracks = data.tracks.slice(0, 16).map((t) => {
-    const strings = Array.isArray(t.strings) ? t.strings.map((s) => num(s, 0, 127, 40)).slice(0, 8) : STANDARD_TUNING.slice();
+  song.tracks = data.tracks.slice(0, 24).map((t) => {
+    const isPercussion = Boolean(t.isPercussion);
+    const strings = Array.isArray(t.strings) ? t.strings.map((s) => num(s, 0, 127, 40)).slice(0, 8) : null;
     const track = createTrack({
-      name: String(t.name || 'Guitar').slice(0, 60),
-      strings: strings.length ? strings : STANDARD_TUNING.slice(),
+      name: String(t.name || (isPercussion ? 'Drums' : 'Guitar')).slice(0, 60),
+      // No strings: drums, or a pitched part (keys, voice) written as notes.
+      strings: isPercussion ? [] : strings || STANDARD_TUNING.slice(),
       capo: num(t.capo, 0, 24, 0),
-      program: num(t.program, 0, 127, 29),
+      program: num(t.program, 0, 127, isPercussion ? 0 : 29),
+      isPercussion,
+      volume: num(t.volume, 0, 1, 0.8),
+      pan: num(t.pan, -1, 1, 0),
     });
     track.measures = (Array.isArray(t.measures) ? t.measures : []).slice(0, song.masterBars.length).map((m) => ({
       voices: (Array.isArray(m.voices) ? m.voices : [[]]).slice(0, 4).map((voice) =>
         (Array.isArray(voice) ? voice : []).slice(0, 256).map((b) => {
           const notes = (Array.isArray(b.notes) ? b.notes : [])
-            .map((n) => cleanNote(n, track.strings.length))
+            .slice(0, 16)
+            .map((n) => cleanNote(n, track))
             .filter(Boolean);
           return createBeat({
             duration: DURATIONS.includes(Number(b.duration)) ? Number(b.duration) : 4,
@@ -512,6 +576,8 @@ export function deserializeSong(data) {
             notes,
             text: b.text ? String(b.text).slice(0, 80) : undefined,
             vibrato: Boolean(b.vibrato),
+            tremolo: [8, 16, 32].includes(Number(b.tremolo)) ? Number(b.tremolo) : undefined,
+            stroke: b.stroke === 'up' || b.stroke === 'down' ? b.stroke : undefined,
           });
         })
       ),
@@ -522,15 +588,32 @@ export function deserializeSong(data) {
   return finishSong(song);
 }
 
-function cleanNote(n, stringCount) {
+function cleanNote(n, track) {
   if (!n || typeof n !== 'object') return null;
-  const string = Number(n.string);
-  const fret = Number(n.fret);
-  if (!Number.isInteger(string) || string < 1 || string > stringCount) return null;
-  if (!Number.isFinite(fret) || fret < 0 || fret > 36) return null;
-  const note = createNote(string, Math.round(fret));
+  let note;
+  if (track.isPercussion) {
+    const drum = Number(n.drum);
+    if (!Number.isInteger(drum) || drum < 0 || drum > 127) return null;
+    note = { drum };
+  } else if (!track.strings.length) {
+    const pitch = Number(n.pitch);
+    if (!Number.isInteger(pitch) || pitch < 0 || pitch > 127) return null;
+    note = { pitch };
+  } else {
+    const string = Number(n.string);
+    const fret = Number(n.fret);
+    if (!Number.isInteger(string) || string < 1 || string > track.strings.length) return null;
+    if (!Number.isFinite(fret) || fret < 0 || fret > 36) return null;
+    note = createNote(string, Math.round(fret));
+  }
   for (const key of ['tie', 'legato', 'vibrato', 'palmMute', 'dead', 'ghost', 'accent', 'letRing', 'staccato']) {
     if (n[key]) note[key] = true;
+  }
+  const dynamic = Number(n.dynamic);
+  if (Number.isInteger(dynamic) && dynamic >= 1 && dynamic <= 8 && dynamic !== 6) note.dynamic = dynamic;
+  if (note.drum !== undefined) {
+    for (const key of ['tie', 'legato', 'vibrato', 'palmMute', 'dead', 'letRing', 'staccato']) delete note[key];
+    return note;
   }
   if (SLIDES.has(n.slide)) note.slide = n.slide;
   if (HARMONICS.has(n.harmonic)) note.harmonic = n.harmonic;
