@@ -1,7 +1,7 @@
 /**
- * Admin rights over HTTP: a server on a temp copy of data/ that knows the
- * hash of one device token (GITARPLK_ADMIN_TOKENS), the way production
- * reads config/admin-tokens.json.
+ * The server over HTTP, on a temp copy of data/: admin rights (it knows the
+ * hash of one device token through GITARPLK_ADMIN_TOKENS, the way production
+ * reads config/admin-tokens.json) and the public address behind a proxy.
  */
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,6 +15,7 @@ const TOKEN = `gpk_${crypto.randomBytes(32).toString('base64url')}`;
 const tokenDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gitarplk-admin-'));
 process.env.GITARPLK_ADMIN_TOKENS = path.join(tokenDir, 'admin-tokens.json');
 process.env.ADMIN_TOKEN = '';
+delete process.env.SITE_URL;
 delete process.env.BASE;
 fs.writeFileSync(process.env.GITARPLK_ADMIN_TOKENS, JSON.stringify({
   tokens: [{ device: 'Test laptop', sha256: crypto.createHash('sha256').update(TOKEN).digest('hex') }],
@@ -106,4 +107,14 @@ test('the sign-in page stays out of search', async () => {
   assert.match(await fetch(`${server.base}/robots.txt`).then((r) => r.text()), /^Disallow: \/admin$/m);
   const sitemap = await fetch(`${server.base}/sitemap.xml`).then((r) => r.text());
   assert.doesNotMatch(sitemap, /\/admin/);
+});
+
+test('behind a proxy, links name the public address', async () => {
+  const headers = { 'X-Forwarded-Proto': 'https', 'X-Forwarded-Host': 'tabs.example.org' };
+  const sitemap = await fetch(`${server.base}/sitemap.xml`, { headers }).then((r) => r.text());
+  const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+  assert.ok(locs.length > 6);
+  assert.ok(locs.every((url) => url.startsWith('https://tabs.example.org/')), locs.find((url) => !url.startsWith('https://tabs.example.org/')));
+  const guide = await fetch(`${server.base}/how-to-read-tabs`, { headers }).then((r) => r.text());
+  assert.match(guide, /<link rel="canonical" href="https:\/\/tabs\.example\.org\/how-to-read-tabs">/);
 });

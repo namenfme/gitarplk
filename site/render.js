@@ -80,7 +80,9 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
 
   function baseUrl(req) {
     if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/+$/, '');
-    return `${req.protocol}://${req.get('host')}`;
+    // A proxy that passes its own upstream as Host names the public one here.
+    const host = String(req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+    return `${req.protocol}://${host}`;
   }
 
   function headTags(req, { path: pagePath, title, description, index = true, type = 'website', jsonLd = [] }) {
