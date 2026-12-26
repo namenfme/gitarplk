@@ -28,9 +28,6 @@ export const FORMAT_VERSION = 2;
 /** Standard tuning, high → low: E4 B3 G3 D3 A2 E2. */
 export const STANDARD_TUNING = [64, 59, 55, 50, 45, 40];
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const FLAT_TO_SHARP = { Db: 'C#', Eb: 'D#', Gb: 'F#', Ab: 'G#', Bb: 'A#', Cb: 'B', Fb: 'E' };
-
 /* ------------------------------------------------------------------ *
  * Factories
  * ------------------------------------------------------------------ */
@@ -248,21 +245,6 @@ export function linkTechniques(track, { keepDangling = false } = {}) {
  * Pitch helpers
  * ------------------------------------------------------------------ */
 
-export function midiToName(midi) {
-  return `${NOTE_NAMES[((midi % 12) + 12) % 12]}${Math.floor(midi / 12) - 1}`;
-}
-
-/** 'E4' / 'F#2' / 'Bb1' → MIDI number, or null. */
-export function nameToMidi(name) {
-  const m = /^([A-Ga-g])([#b]?)(-?\d)$/.exec(String(name).trim());
-  if (!m) return null;
-  let pc = m[1].toUpperCase() + m[2];
-  if (FLAT_TO_SHARP[pc]) pc = FLAT_TO_SHARP[pc];
-  const idx = NOTE_NAMES.indexOf(pc);
-  if (idx < 0) return null;
-  return (Number(m[3]) + 1) * 12 + idx;
-}
-
 /** The pitch a note sounds at (before bends), capo included. */
 export function notePitch(track, note) {
   if (note.pitch !== undefined) return note.pitch;
@@ -409,16 +391,8 @@ export function playbackOrder(masterBars) {
 }
 
 /* ------------------------------------------------------------------ *
- * Iteration helpers
+ * Loudness and counting
  * ------------------------------------------------------------------ */
-
-/** Every beat of voice 0 of a track as { measureIndex, beatIndex, beat }. */
-export function* beatsOf(track) {
-  for (let m = 0; m < track.measures.length; m++) {
-    const voice = track.measures[m].voices[0] || [];
-    for (let b = 0; b < voice.length; b++) yield { measureIndex: m, beatIndex: b, beat: voice[b] };
-  }
-}
 
 /** Velocity 0..1.1 of a note: its dynamic, then ghost / accent. */
 export function noteVelocity(note) {

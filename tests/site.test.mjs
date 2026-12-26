@@ -1,22 +1,14 @@
-/**
- * Site tests: readable URLs, the page words around a song, the text tab and
- * the starter songs that ship with the code.
- */
+/** Readable addresses, the words of a song page, the plain text tab, names of tunings and instruments. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { slugify, songPath, artistPath, songIdFromPath } from '../public/js/slug.js';
-import { songTitle, songDescription, partsPhrase, partKinds, hasPlayableScore, aboutHtml } from '../public/js/song-page.js';
-import { deserializeSong } from '../public/engine/model.js';
+import { aboutHtml, clock, factsOf, matches, partsPhrase, searchable, songDescription, songListHtml, songTitle } from '../public/js/song-page.js';
+import { readSong, BASS, DRUMS, ELECTRIC, GUITAR } from '../public/js/notation.js';
+import { demoSong } from '../public/js/demo-song.js';
 import { textTab } from '../public/engine/text-tab.js';
-import { instrumentOf, hasTablature } from '../public/engine/instruments.js';
-
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const STARTER = path.join(ROOT, 'public', 'starter');
-const starters = JSON.parse(fs.readFileSync(path.join(STARTER, 'index.json'), 'utf8'));
-const loadStarter = (record) => deserializeSong(JSON.parse(fs.readFileSync(path.join(ROOT, 'public', record.source.url), 'utf8')));
+import { tuningName, stringNames } from '../public/engine/tuning.js';
+import { defaultTrack, instrumentOf } from '../public/engine/instruments.js';
+import { STANDARD_TUNING } from '../public/engine/model.js';
 
 test('slugify makes readable ASCII words', () => {
   assert.equal(slugify('Für Elise'), 'fur-elise');
@@ -36,77 +28,84 @@ test('song paths carry the id and round-trip', () => {
   assert.equal(artistPath('Alice in Chains'), '/artist/alice-in-chains');
 });
 
-test('starter songs are complete, playable and public domain arrangements', () => {
-  assert.ok(starters.length >= 6);
-  const ids = new Set();
-  for (const record of starters) {
-    assert.ok(record.id >= 100001, `${record.title}: starter ids start at 100001`);
-    assert.ok(!ids.has(record.id), `${record.title}: unique id`);
-    ids.add(record.id);
-    assert.equal(record.status, 'approved');
-    assert.equal(record.source.format, 'gplk');
-    assert.ok(hasPlayableScore(record));
-    assert.equal(record.tuningPitches.length, 6);
+const ode = () =>
+  readSong({
+    title: 'Ode to Joy',
+    tempo: 100,
+    parts: [
+      { name: 'Lead', ...ELECTRIC, bars: ['4 1.2 | 4 1.2 | 4 1.3 | 4 1.5', '4 1.5 | 4 1.3 | 4 1.2 | 4 1.0'] },
+      { name: 'Chords', ...GUITAR, bars: ['1 5.0 4.0 3.2 2.3 1.2'] },
+      { name: 'Bass', ...BASS, bars: ['1 2.0', '1 3.0'] },
+      { name: 'Kit', ...DRUMS, bars: ['4 49 36 | 4 42 | 4 42 38 | 4 42'] },
+    ],
+  });
+const record = { id: 5, title: 'Ode to Joy', artist: 'Ludwig van Beethoven', source: { format: 'gplk', file: 'x.json' } };
 
-    const model = loadStarter(record);
-    assert.ok(model.tracks.length >= 2, `${record.title}: a band, not a solo line`);
-    assert.deepEqual(record.kinds, partKinds(model), `${record.title}: kinds match the score`);
-    assert.ok(model.tracks.some(hasTablature), `${record.title}: has a part drawn as tab`);
-    assert.equal(model.tempo, record.bpm);
-    // Every measure of every track is full: no beat runs over or stops short.
-    for (const track of model.tracks) {
-      track.measures.forEach((measure, i) => {
-        const used = measure.voices[0].reduce((sum, beat) => sum + beat.ticks, 0);
-        assert.equal(used, model.masterBars[i].ticks, `${record.title} / ${track.name}: bar ${i + 1}`);
-      });
-    }
-  }
-});
-
-test('starter lead parts are fretted within reach', () => {
-  for (const record of starters) {
-    const model = loadStarter(record);
-    const lead = model.tracks[0];
-    assert.ok(hasTablature(lead));
-    for (const measure of lead.measures) {
-      for (const beat of measure.voices[0]) {
-        const frets = beat.notes.map((n) => n.fret);
-        assert.ok(frets.every((f) => f >= 0 && f <= 17), `${record.title}: fret in range`);
-        const fretted = frets.filter((f) => f > 0);
-        if (fretted.length > 1) assert.ok(Math.max(...fretted) - Math.min(...fretted) <= 4, `${record.title}: chord spans at most 4 frets`);
-        assert.equal(new Set(beat.notes.map((n) => n.string)).size, beat.notes.length, `${record.title}: one note per string`);
-      }
-    }
-  }
-});
-
-test('page words for a starter song', () => {
-  const record = starters.find((s) => s.title === 'Ode to Joy');
-  const model = loadStarter(record);
+test('facts and words of a song page', () => {
+  const model = ode();
+  const facts = factsOf(model, defaultTrack(model));
+  assert.deepEqual(facts, { bpm: 100, bars: 2, seconds: 5, parts: 4, kinds: ['electric', 'acoustic', 'bass', 'drums'], tuning: 'Standard tuning' });
   assert.equal(partsPhrase(model), 'electric guitar, acoustic guitar, bass and drums');
-  assert.match(songTitle(record), /^Ode to Joy Tab by Ludwig van Beethoven/);
-  const description = songDescription(record, model);
+  const song = { ...record, ...facts };
+  assert.match(songTitle(song), /^Ode to Joy Tab by Ludwig van Beethoven/);
+  const description = songDescription(song, model);
   assert.ok(description.length <= 165, 'fits a search result snippet');
-  assert.match(description, /Interactive Ode to Joy tab/);
-  const about = aboutHtml(record, model, 0);
+  assert.match(description, /Ode to Joy/);
+  const about = aboutHtml(song, model, 0);
   assert.match(about, /<pre>/);
   assert.match(about, /href="\/artist\/ludwig-van-beethoven"/);
+  assert.equal(clock(245), '4:05');
 });
 
-test('text tab: six strings for a guitar part, nothing for notation', () => {
-  const ode = loadStarter(starters.find((s) => s.title === 'Ode to Joy'));
-  const lines = textTab(ode, 0, { maxBars: 8 }).split('\n');
+test('the list is grouped by artist, and search forgives accents and case', () => {
+  const html = songListHtml([{ ...record, id: 1 }, { ...record, id: 2, title: 'Für Elise' }, { ...record, id: 3, title: 'Canon', artist: 'Johann Pachelbel' }]);
+  assert.equal(html.match(/class="song-group"/g).length, 2);
+  assert.ok(html.indexOf('Pachelbel') < html.indexOf('Beethoven'), 'in alphabetical order');
+  assert.ok(matches(searchable('Für Elise Ludwig van Beethoven'), 'beethoven FUR'));
+  assert.ok(!matches(searchable('Für Elise Ludwig van Beethoven'), 'elise bach'));
+});
+
+test('plain text tab: strings for a guitar, lanes for drums', () => {
+  const lines = textTab(ode(), 0, { maxBars: 8 }).split('\n');
   assert.deepEqual(lines.slice(0, 6).map((l) => l.slice(0, 2)), ['e|', 'B|', 'G|', 'D|', 'A|', 'E|']);
-  // The tab starts where the music does (after the two-bar intro): F# on the 2nd fret.
-  assert.match(lines[0], /^e\|-2---2---3---5--\|/);
-
-  const elise = loadStarter(starters.find((s) => s.title === 'Für Elise'));
-  const piano = elise.tracks.findIndex((t) => instrumentOf(t).kind === 'keys');
-  assert.ok(piano > 0);
-  assert.equal(textTab(elise, piano), '');
-
-  const drums = ode.tracks.findIndex((t) => t.isPercussion);
-  const kit = textTab(ode, drums, { maxBars: 4 });
+  assert.match(lines[0], /^e\|-2---2---3---5--/);
+  const kit = textTab(ode(), 3, { maxBars: 4 });
   assert.match(kit, /^CC\|/m);
   assert.match(kit, /^BD\|/m);
+});
+
+test('tunings are called what players call them', () => {
+  const tuned = (...change) => STANDARD_TUNING.map((midi, i) => midi + (change[i] || 0));
+  assert.equal(tuningName(STANDARD_TUNING), 'Standard tuning');
+  assert.equal(tuningName(tuned(-1, -1, -1, -1, -1, -1)), 'E♭ standard');
+  assert.equal(tuningName(tuned(0, 0, 0, 0, 0, -2)), 'Drop D');
+  assert.equal(tuningName(tuned(-2, -2, -2, -2, -2, -4)), 'Drop C');
+  assert.equal(tuningName([62, 57, 55, 50, 45, 38]), 'DADGAD');
+  assert.equal(tuningName([43, 38, 33, 28]), 'Standard tuning');
+  assert.deepEqual(stringNames(STANDARD_TUNING), ['E', 'B', 'G', 'D', 'A', 'E']);
+  assert.deepEqual(stringNames(tuned(-1, -1, -1, -1, -1, -1)), ['E♭', 'B♭', 'G♭', 'D♭', 'A♭', 'E♭']);
+});
+
+test('a part is what its name says, else what its sound says', () => {
+  const kind = (name, program, strings = STANDARD_TUNING) => instrumentOf({ name, program, strings }).kind;
+  assert.equal(kind('Guitar', 25), 'acoustic');
+  assert.equal(kind('Guitar', 30), 'electric');
+  assert.equal(kind('Distortion', 25), 'electric');
+  assert.equal(kind('Acoustic', 30), 'acoustic');
+  assert.equal(kind('Bass', 25), 'bass');
+  assert.equal(kind('Track 4', 33, [43, 38, 33, 28]), 'bass');
+  assert.equal(kind('Voice', 25), 'voice');
+  assert.equal(kind('', 0, []), 'keys');
+  assert.equal(instrumentOf({ name: 'Anything', isPercussion: true }).kind, 'drums');
+});
+
+test('the tune on the home page is whole: every bar of every part is full', () => {
+  const song = demoSong();
+  for (const track of song.tracks) {
+    track.measures.forEach((measure, i) => {
+      const beats = measure.voices[0] || [];
+      if (!beats.length) return;
+      assert.equal(beats.reduce((sum, beat) => sum + beat.ticks, 0), song.masterBars[i].ticks, `${track.name}, bar ${i + 1}`);
+    });
+  }
 });

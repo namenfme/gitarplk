@@ -1,0 +1,24 @@
+    <main id="main" class="song">
+        <div class="song-head">
+            <div class="song-names">
+                <h1>{{songTitle}}</h1>
+                <p class="song-by">{{songBy}}</p>
+            </div>
+            <p id="part-line" class="part-line"></p>
+        </div>
+        {{pending}}
+        <p id="song-status" class="song-status" role="status">Opening the tab…</p>
+        <div id="sheet" class="sheet-host"></div>
+        <div id="admin-tools" class="admin-tools" hidden>
+            <span>Admin</span>
+            <button id="btn-approve" class="button quiet" type="button">Mark as checked</button>
+            <button id="btn-replace" class="button quiet" type="button">Replace the file</button>
+            <button id="btn-delete" class="button quiet" type="button">Delete the song</button>
+            <input id="replace-file" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx" hidden>
+            <p id="admin-error" class="form-error" role="alert" hidden></p>
+        </div>
+        <section class="about">
+{{about}}
+        </section>
+    </main>
+{{dock}}

@@ -2,22 +2,22 @@
  * Server-rendered pages, so search engines see real text and every song has
  * its own address:
  *
- *   /                         home: what the site is, songs ready to play, artists
- *   /tab/<id>-<words>         a song: title, parts, rig and a text version of the tab
+ *   /                         what the site is, the songs, search (?q=)
+ *   /tab/<id>-<words>         a song: the player and the words around it
  *   /artist/<words>           an artist's songs
+ *   /new                      open a Guitar Pro file or write a tab, publish it
  *   /how-to-read-tabs         a guide to reading tab and drum notation
+ *   /admin                    sign-in of the site's admins
  *   /sitemap.xml, /robots.txt
  *
- * The same page then boots the player (public/app.js), which takes over the
- * song list and score without reloading. Text helpers (titles, descriptions,
- * the "About this tab" block, slugs) are ES modules in public/js shared with
- * the browser; they are imported here once at start-up.
+ * Every page is layout.html with something in the middle and one script from
+ * public/js. The text helpers and the score readers are ES modules shared
+ * with the browser; they are imported here once at start-up.
  */
 
 const fs = require('fs');
 const path = require('path');
 
-const TEMPLATE_DIR = __dirname;
 const MODEL_CACHE_SIZE = 40;
 
 /**
@@ -25,7 +25,7 @@ const MODEL_CACHE_SIZE = 40;
  * @param {string} options.publicDir
  * @param {string} options.scoresDir
  * @param {string} options.buildId  version segment of /v/<buildId>/ code URLs
- * @param {() => object[]} options.listSongs  every song record, starter songs included
+ * @param {() => object[]} options.listSongs  every song record
  */
 async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
   const load = (rel) => import(path.join(publicDir, rel));
@@ -36,44 +36,44 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
     load('engine/parser-gp.js'),
     load('engine/instruments.js'),
   ]);
-  const { escapeHtml: e, hasPlayableScore } = page;
-  const { defaultTrack } = await load('engine/player.js');
+  const { escapeHtml: e } = page;
 
-  const templates = {
-    app: versioned(fs.readFileSync(path.join(TEMPLATE_DIR, 'app.html'), 'utf8'), buildId),
-    page: versioned(fs.readFileSync(path.join(TEMPLATE_DIR, 'page.html'), 'utf8'), buildId),
-    guide: fs.readFileSync(path.join(TEMPLATE_DIR, 'guide.html'), 'utf8'),
-  };
+  const read = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
+  const icons = read('parts/icons.html');
+  const dock = read('parts/dock.html');
+  const templates = Object.fromEntries(
+    ['layout', 'home', 'song', 'new', 'guide', 'parts/songs', 'parts/band', 'parts/invite'].map((name) => [name.replace('parts/', ''), read(`${name}.html`)])
+  );
 
-  /* ---------------- Song models (for the text tab and descriptions) ---------------- */
+  /* ---------------- Scores ---------------- */
 
-  const models = new Map(); // cache key → Promise<model|null>
+  /** Reads a stored score: { format: 'gp' | 'gplk', file }. */
+  async function readScore({ format, file }) {
+    const bytes = await fs.promises.readFile(path.join(scoresDir, path.basename(file)));
+    const song = format === 'gplk'
+      ? model.deserializeSong(JSON.parse(bytes.toString('utf8')))
+      : await parser.parseGuitarPro(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
+    if (!song.tracks.length || !song.masterBars.length) throw new Error('there are no notes in it');
+    return song;
+  }
+
+  const models = new Map(); // stored file → Promise<model | null>
   function songModel(song) {
-    const source = song.source || {};
-    let key = null;
-    let read = null;
-    if (source.format === 'gp' && source.file) {
-      key = `gp:${source.file}`;
-      read = async () => parser.parseGuitarPro(new Uint8Array(await fs.promises.readFile(path.join(scoresDir, path.basename(source.file)))));
-    } else if (source.format === 'gplk' && source.url) {
-      key = `url:${source.url}`;
-      read = async () => model.deserializeSong(JSON.parse(await fs.promises.readFile(path.join(publicDir, source.url.replace(/^\/+/, '')), 'utf8')));
-    } else if (source.format === 'gplk' && source.data) {
-      key = `gplk:${song.id}:${JSON.stringify(source.data).length}`;
-      read = async () => model.deserializeSong(source.data);
-    }
-    if (!key) return Promise.resolve(null);
-    if (!models.has(key)) {
+    const { file } = song.source;
+    if (!models.has(file)) {
       if (models.size >= MODEL_CACHE_SIZE) models.delete(models.keys().next().value);
-      models.set(
-        key,
-        read().catch((error) => {
-          console.warn(`Could not read the score of song ${song.id}: ${error.message}`);
-          return null;
-        })
-      );
+      models.set(file, readScore(song.source).catch((error) => {
+        console.warn(`Could not read the score of song ${song.id}: ${error.message}`);
+        return null;
+      }));
     }
-    return models.get(key);
+    return models.get(file);
+  }
+
+  /** What a new song's record says about its score. */
+  async function describeScore(source) {
+    const score = await readScore(source);
+    return { ...page.factsOf(score, instruments.defaultTrack(score)), album: String(score.album || '').trim().slice(0, 120) };
   }
 
   /* ---------------- Shared pieces ---------------- */
@@ -85,181 +85,162 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
     return `${req.protocol}://${host}`;
   }
 
-  function headTags(req, { path: pagePath, title, description, index = true, type = 'website', jsonLd = [] }) {
+  const fill = (template, values) => template.replace(/\{\{(\w+)\}\}/g, (_, key) => (key in values ? String(values[key]) : ''));
+
+  /** Puts a page together. `nav`: which header link is the current one. */
+  function render(req, { path: pagePath, title, description, content, script = 'page', index = true, type = 'website', jsonLd = [], data = {}, bodyClass = '', nav = '', footer = true }) {
     const base = baseUrl(req);
     const url = base + pagePath;
     const tags = [
       `<link rel="canonical" href="${e(url)}">`,
       `<meta name="robots" content="${index ? 'index, follow, max-image-preview:large' : 'noindex, follow'}">`,
-      `<meta property="og:site_name" content="GITARPLK">`,
+      '<meta property="og:site_name" content="GITARPLK">',
       `<meta property="og:type" content="${type}">`,
       `<meta property="og:title" content="${e(title)}">`,
       `<meta property="og:description" content="${e(description)}">`,
       `<meta property="og:url" content="${e(url)}">`,
       `<meta property="og:image" content="${e(base)}/og-image.png">`,
-      `<meta name="twitter:card" content="summary_large_image">`,
+      '<meta name="twitter:card" content="summary_large_image">',
     ];
-    if (process.env.GOOGLE_SITE_VERIFICATION) tags.push(`<meta name="google-site-verification" content="${e(process.env.GOOGLE_SITE_VERIFICATION)}">`);
-    if (process.env.YANDEX_VERIFICATION) tags.push(`<meta name="yandex-verification" content="${e(process.env.YANDEX_VERIFICATION)}">`);
-    if (process.env.BING_VERIFICATION) tags.push(`<meta name="msvalidate.01" content="${e(process.env.BING_VERIFICATION)}">`);
-    for (const data of jsonLd) tags.push(`<script type="application/ld+json">${jsonForScript(data)}</script>`);
-    return tags.map((t) => `    ${t}`).join('\n');
+    const owner = { 'google-site-verification': 'GOOGLE_SITE_VERIFICATION', 'yandex-verification': 'YANDEX_VERIFICATION', 'msvalidate.01': 'BING_VERIFICATION' };
+    for (const [name, variable] of Object.entries(owner)) if (process.env[variable]) tags.push(`<meta name="${name}" content="${e(process.env[variable])}">`);
+    for (const item of jsonLd) tags.push(`<script type="application/ld+json">${jsonForScript(item)}</script>`);
+    const current = (name) => (nav === name ? ' aria-current="page"' : '');
+    return fill(templates.layout, {
+      title: e(title),
+      description: e(description),
+      head: tags.map((tag) => `    ${tag}`).join('\n'),
+      v: `/v/${buildId}`,
+      script,
+      data: jsonForScript(data),
+      bodyClass,
+      icons,
+      navTabs: current('tabs'),
+      navGuide: current('guide'),
+      navNew: current('new'),
+      searchHidden: nav === 'tabs' || !listSongs().length ? ' hidden' : '',
+      content,
+      footer: footer ? footerHtml() : '',
+    });
   }
 
   function footerHtml() {
-    const year = new Date().getFullYear();
-    return `<footer class="site-footer">
-  <div class="site-footer-inner">
-    <a class="logo small" href="/"><span class="logo-mark" aria-hidden="true"><svg><use href="#i-pick"/></svg></span><span class="logo-word">GITAR<b>PLK</b></span></a>
-    <nav aria-label="Footer">
-      <a href="/">All tabs</a>
-      <a href="/how-to-read-tabs">How to read tabs</a>
-      <a href="/#add">Add a song</a>
-      <a href="/sitemap.xml">Sitemap</a>
-    </nav>
-    <p>Interactive guitar, bass and drum tabs with playback. Tabs are added by users; songs and their rights belong to their authors. © ${year} GITARPLK.</p>
-  </div>
-</footer>`;
+    return `    <footer class="foot">
+        <nav aria-label="Footer"><a href="/">Tabs</a><a href="/how-to-read-tabs">How to read tabs</a><a href="/new">New tab</a></nav>
+        <p>Tabs are added by the people who use this site. The songs belong to their authors.</p>
+    </footer>`;
   }
 
-  function songListHtml(songs, activeId = null) {
-    return songs.map((song) => listItemHtml(song, song.id === activeId)).join('\n');
-  }
+  const breadcrumbs = (req, items) => ({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map(([name, href], i) => ({ '@type': 'ListItem', position: i + 1, name, item: baseUrl(req) + href })),
+  });
 
-  function listItemHtml(song, active) {
-    const playable = hasPlayableScore(song);
-    return `<li data-song-id="${e(song.id)}"${active ? ' class="active"' : ''}><a class="s-link" href="${e(slug.songPath(song))}">
-  <span class="s-info"><span class="s-title">${e(song.title)}</span><span class="s-artist">${e(song.artist)}</span><span class="s-tuning">${e(song.tuning || '')}</span></span>
-  <span class="s-tags">${playable ? '<span class="badge-play">Play</span>' : '<span class="badge-needs-score">Needs score</span>'}</span>
-</a></li>`;
-  }
+  const count = (n) => `${n} ${n === 1 ? 'song' : 'songs'}`;
 
-  function artistsOf(songs) {
-    const counts = new Map();
-    for (const song of songs) counts.set(song.artist, (counts.get(song.artist) || 0) + 1);
-    return [...counts].sort((a, b) => a[0].localeCompare(b[0]));
+  function songsSection(songs, { title, query = '' }) {
+    return fill(templates.songs, {
+      listTitle: e(title),
+      listCount: count(songs.length),
+      songRows: page.songListHtml(songs),
+      noneHidden: songs.length ? ' hidden' : '',
+      noneText: query ? `Nothing found for “${e(query)}”. Check the spelling, or add the song yourself.` : 'Nothing found. Check the spelling, or add the song yourself.',
+    });
   }
-
-  function sortSongs(songs) {
-    // Playable songs first, then alphabetical by artist and title.
-    return songs.slice().sort((a, b) =>
-      Number(hasPlayableScore(b)) - Number(hasPlayableScore(a)) ||
-      a.artist.localeCompare(b.artist) ||
-      a.title.localeCompare(b.title)
-    );
-  }
-
-  function fill(template, values) {
-    return template.replace(/\{\{(\w+)\}\}/g, (_, key) => (key in values ? String(values[key]) : ''));
-  }
-
-  const hide = (hidden) => (hidden ? ' hidden' : '');
 
   /* ---------------- Pages ---------------- */
 
-  async function renderHome(req, { artist = null } = {}) {
-    const all = sortSongs(listSongs());
-    const songs = artist ? all.filter((s) => slug.slugify(s.artist, 'artist') === artist) : all;
-    if (artist && !songs.length) return null;
-    const artistName = artist ? songs[0].artist : null;
-    const playable = songs.filter(hasPlayableScore);
-    const featured = (playable.length ? playable : songs).slice(0, artist ? 60 : 24);
-    const artists = artistsOf(all);
-    const pagePath = artist ? slug.artistPath(artistName) : '/';
+  function renderHome(req) {
+    const query = String(req.query.q || '').trim().slice(0, 100);
+    const all = listSongs();
+    const songs = query ? all.filter((s) => page.matches(page.searchable(`${s.title} ${s.artist}`), query)) : all;
+    const description = 'Interactive guitar, bass and drum tabs with playback. Hear every part, slow it down, loop the hard bits, open Guitar Pro files in your browser and add your own tabs.';
+    const list = all.length ? songsSection(songs, { title: 'Tabs', query }) : '';
+    const invite = fill(templates.invite, { heading: all.length ? 'Add a song' : 'Add the first song' });
+    return render(req, {
+      path: '/',
+      title: 'GITARPLK: Guitar, Bass and Drum Tabs You Can Hear',
+      description,
+      index: !query,
+      script: 'home',
+      nav: 'tabs',
+      bodyClass: 'is-home',
+      data: { view: 'home' },
+      jsonLd: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'GITARPLK', url: `${baseUrl(req)}/`, description }],
+      content: fill(templates.home, {
+        // An empty catalogue has nothing to search: offer to write instead.
+        search: all.length ? `<form class="search" action="/" role="search" data-cut><label><span class="sr-only">Search songs and artists</span><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" name="q" value="${e(query)}" placeholder="Song or artist" autocomplete="off"></label></form>` : '',
+        write: all.length ? '' : '<a class="button quiet" href="/new#write" data-cut><svg aria-hidden="true"><use href="#i-edit"/></svg>Write a tab</a>',
+        sections: [list, templates.band, invite].filter(Boolean).join('\n'),
+      }),
+    });
+  }
 
-    const title = artist
-      ? `${artistName} Tabs: ${songs.length} Song${songs.length === 1 ? '' : 's'} with Playback | GITARPLK`
-      : 'GITARPLK: Guitar, Bass & Drum Tabs with Playback';
-    const description = artist
-      ? `Interactive tabs by ${artistName} on GITARPLK: ${songs.slice(0, 4).map((s) => s.title).join(', ')}${songs.length > 4 ? ' and more' : ''}. Hear every part, slow it down and loop it.`
-      : 'Interactive guitar, bass and drum tabs that play back with real instrument sounds. Slow down, loop and practise any part, open Guitar Pro files in your browser and add your own tabs.';
-    const index = artist ? playable.length > 0 : true;
-    const jsonLd = artist
-      ? [breadcrumbs(req, [['Tabs', '/'], [artistName, pagePath]])]
-      : [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'GITARPLK', url: `${baseUrl(req)}/`, description }];
-
-    const kinds = await Promise.all(featured.map(async (song) => song.kinds || page.partKinds(await songModel(song))));
-    return fill(templates.app, {
-      title: e(title),
-      description: e(description),
-      head: headTags(req, { path: pagePath, title, description, index, jsonLd }),
-      data: jsonForScript({ view: artist ? 'artist' : 'home', artist: artistName }),
-      view: artist ? 'artist' : 'home',
-      songList: songListHtml(songs),
-      homeHidden: '',
-      heroTitle: artist ? `${e(artistName)} tabs` : 'Tabs that play back',
-      heroLead: artist
-        ? `${songs.length} song${songs.length === 1 ? '' : 's'} by ${e(artistName)}${playable.length ? `, ${playable.length} with a playable tab` : ''}. Open one to hear every part, slow it down and loop the hard bits.`
-        : 'Guitar, bass and drum tabs with real instrument sounds. Every track plays, the cursor follows the notes, and you can slow down or loop any passage. Open Guitar Pro files right in your browser or write your own part.',
-      featuredTitle: playable.length ? (artist ? 'Songs' : 'Ready to play') : 'Songs',
-      featuredCount: `${featured.length}${featured.length < songs.length ? ` of ${songs.length}` : ''}`,
-      featured: featured.map((song, i) => page.songCardHtml(song, { kinds: kinds[i] })).join('\n'),
-      artistCount: `${artists.length}`,
-      artistLinks: artists.map(([name, count]) => `<a href="${e(slug.artistPath(name))}"${artist === slug.slugify(name, 'artist') ? ' aria-current="page"' : ''}>${e(name)} <span>${count}</span></a>`).join('\n'),
-      footer: footerHtml(),
-      songHidden: ' hidden',
-      viewportHidden: ' hidden',
-      aboutHidden: ' hidden',
-      noScoreHidden: ' hidden',
-      albumHidden: ' hidden',
-      difficultyHidden: ' hidden',
-      bpmHidden: ' hidden',
-      tuningHidden: ' hidden',
-      songTitle: 'Select a song',
-      artistUrl: '/',
+  function renderArtist(req, wanted) {
+    const songs = listSongs().filter((s) => slug.slugify(s.artist, 'artist') === wanted);
+    if (!songs.length) return null;
+    const { artist } = songs[0];
+    const pagePath = slug.artistPath(artist);
+    const names = songs.slice(0, 4).map((s) => s.title).join(', ');
+    return render(req, {
+      path: pagePath,
+      title: `${artist} Tabs: ${songs.length} Song${songs.length === 1 ? '' : 's'} with Playback | GITARPLK`,
+      description: `Interactive tabs by ${artist}: ${names}${songs.length > 4 ? ' and more' : ''}. Hear every part, slow it down and loop it.`,
+      jsonLd: [breadcrumbs(req, [['Tabs', '/'], [artist, pagePath]])],
+      content: `<main id="main" class="page artist"><h1>${e(artist)}</h1><p class="lead">${count(songs.length)}. Open one to hear every part, slow it down and loop the hard bits.</p>
+<ul class="song-list single">${songs.sort((a, b) => a.title.localeCompare(b.title)).map(page.songRowHtml).join('')}</ul></main>`,
     });
   }
 
   async function renderSong(req, song) {
-    const songs = sortSongs(listSongs());
-    const playable = hasPlayableScore(song);
-    const songModelValue = playable ? await songModel(song) : null;
+    const score = await songModel(song);
+    const show = score ? instruments.defaultTrack(score) : 0;
     const title = page.songTitle(song);
-    const description = page.songDescription(song, songModelValue);
+    const description = page.songDescription(song, score);
     const pagePath = slug.songPath(song);
-    const show = songModelValue ? defaultTrack(songModelValue) : 0;
-    const about = page.aboutHtml(song, songModelValue, show);
-    const jsonLd = [
-      breadcrumbs(req, [['Tabs', '/'], [song.artist, slug.artistPath(song.artist)], [song.title, pagePath]]),
-      {
-        '@context': 'https://schema.org',
-        '@type': 'MusicComposition',
-        name: song.title,
-        url: baseUrl(req) + pagePath,
-        composer: { '@type': 'MusicGroup', name: song.artist },
-        ...(song.album ? { isPartOf: { '@type': 'MusicAlbum', name: song.album } } : {}),
-        ...(song.year ? { dateCreated: String(song.year) } : {}),
-        ...(songModelValue ? { musicArrangement: { '@type': 'MusicComposition', name: `${song.title} (tab)`, description } } : {}),
-      },
-    ];
-    return fill(templates.app, {
-      title: e(title),
-      description: e(description),
-      head: headTags(req, { path: pagePath, title, description, index: playable && Boolean(songModelValue), type: 'music.song', jsonLd }),
-      data: jsonForScript({ view: 'song', songId: song.id }),
-      view: 'song',
-      songList: songListHtml(songs, song.id),
-      homeHidden: ' hidden',
-      footer: footerHtml(),
-      songHidden: '',
-      songTitle: e(song.title),
-      songArtist: e(song.artist),
-      artistUrl: e(slug.artistPath(song.artist)),
-      songAlbum: e(song.album && song.year ? `${song.album}, ${song.year}` : song.album || ''),
-      albumHidden: hide(!song.album),
-      songDifficulty: e(song.difficulty || ''),
-      difficultyHidden: hide(!song.difficulty),
-      songBpm: e(song.bpm ? `${song.bpm} BPM` : ''),
-      bpmHidden: hide(!song.bpm),
-      songTuning: e(song.tuning || ''),
-      tuningHidden: hide(!song.tuning),
-      viewportHidden: hide(!playable),
-      about: playable ? about : '',
-      aboutHidden: hide(!playable),
-      noScoreHidden: hide(playable),
-      noScoreAbout: playable ? '' : about,
-      featured: '',
-      artistLinks: '',
+    return render(req, {
+      path: pagePath,
+      title,
+      description,
+      index: Boolean(score),
+      type: 'music.song',
+      script: 'song',
+      bodyClass: 'has-dock',
+      data: { view: 'song', song: { id: song.id, title: song.title, artist: song.artist, status: song.status, source: song.source } },
+      jsonLd: [
+        breadcrumbs(req, [['Tabs', '/'], [song.artist, slug.artistPath(song.artist)], [song.title, pagePath]]),
+        {
+          '@context': 'https://schema.org',
+          '@type': 'MusicComposition',
+          name: song.title,
+          url: baseUrl(req) + pagePath,
+          composer: { '@type': 'MusicGroup', name: song.artist },
+          ...(song.album ? { isPartOf: { '@type': 'MusicAlbum', name: song.album } } : {}),
+          musicArrangement: { '@type': 'MusicComposition', name: `${song.title} (tab)`, description },
+        },
+      ],
+      content: fill(templates.song, {
+        songTitle: e(song.title),
+        songBy: `<a href="${e(slug.artistPath(song.artist))}">${e(song.artist)}</a>${song.album ? `, <em>${e(song.album)}</em>` : ''}`,
+        pending: song.status === 'pending' ? '<p id="pending" class="pending">Added by a visitor and not checked yet.</p>' : '',
+        about: page.aboutHtml(song, score, show),
+        dock,
+      }),
+    });
+  }
+
+  function renderNew(req) {
+    const artists = [...new Set(listSongs().map((s) => s.artist))].sort((a, b) => a.localeCompare(b));
+    return render(req, {
+      path: '/new',
+      title: 'New Tab: Open a Guitar Pro File or Write Your Own | GITARPLK',
+      description: 'Open a Guitar Pro file and hear it right away, or write a guitar, bass or drum tab in your browser and publish it.',
+      script: 'new',
+      nav: 'new',
+      bodyClass: 'has-dock is-new',
+      data: { view: 'new' },
+      content: fill(templates.new, { artists: artists.map((name) => `<option value="${e(name)}">`).join(''), dock }),
     });
   }
 
@@ -267,76 +248,60 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
     const title = 'How to Read Guitar Tabs, Bass Tabs and Drum Notation | GITARPLK';
     const description = 'A clear guide to reading tablature: strings and frets, rhythm, chords, hammer-ons, slides, bends and other techniques, plus bass tabs and drum notation.';
     const pagePath = '/how-to-read-tabs';
-    return fill(templates.page, {
-      title: e(title),
-      description: e(description),
-      head: headTags(req, {
-        path: pagePath,
-        title,
-        description,
-        type: 'article',
-        jsonLd: [
-          breadcrumbs(req, [['Tabs', '/'], ['How to read tabs', pagePath]]),
-          { '@context': 'https://schema.org', '@type': 'Article', headline: 'How to read guitar tabs, bass tabs and drum notation', description, inLanguage: 'en', url: baseUrl(req) + pagePath, publisher: { '@type': 'Organization', name: 'GITARPLK' } },
-        ],
-      }),
-      content: templates.guide,
-      footer: footerHtml(),
+    return render(req, {
+      path: pagePath,
+      title,
+      description,
+      type: 'article',
+      script: 'guide',
+      nav: 'guide',
+      jsonLd: [
+        breadcrumbs(req, [['Tabs', '/'], ['How to read tabs', pagePath]]),
+        { '@context': 'https://schema.org', '@type': 'Article', headline: 'How to read guitar tabs, bass tabs and drum notation', description, inLanguage: 'en', url: baseUrl(req) + pagePath, publisher: { '@type': 'Organization', name: 'GITARPLK' } },
+      ],
+      content: `<main id="main" class="page guide">${fill(templates.guide, {
+        next: listSongs().length ? '<a class="button" href="/">Pick a song</a>' : '<a class="button" href="/new#write">Write a tab</a>',
+      })}</main>`,
     });
   }
 
   /** Admin sign-in for one device; the token stays in that browser. */
   function renderAdmin(req) {
-    const title = 'Admin sign-in | GITARPLK';
-    const description = 'Sign in as an admin on this device.';
-    return fill(templates.page, {
-      title: e(title),
-      description: e(description),
-      head: headTags(req, { path: '/admin', title, description, index: false }),
-      content: `<article class="article narrow">
+    return render(req, {
+      path: '/admin',
+      title: 'Admin sign-in | GITARPLK',
+      description: 'Sign in as an admin on this device.',
+      index: false,
+      content: `<main id="main" class="page">
   <h1>Admin on this device</h1>
-  <p id="admin-intro">Paste the admin token made for this device. It stays in this browser and goes with every change you make here: adding songs that go live at once, approving songs, replacing a tab and deleting a song.</p>
+  <p id="admin-intro">Paste the admin token made for this device. It stays in this browser. Songs you add go live as checked, and song pages get buttons to check, replace and delete a song.</p>
   <form id="admin-form" class="admin-form" autocomplete="off">
-    <label for="admin-token">Admin token</label>
-    <input id="admin-token" name="token" type="password" spellcheck="false" autocapitalize="off" placeholder="gpk_…" required>
-    <button class="btn-accent" type="submit">Sign in</button>
+    <label class="field"><span>Admin token</span><input id="admin-token" name="token" type="password" spellcheck="false" autocapitalize="off" placeholder="gpk_…" required></label>
+    <button class="button" type="submit">Sign in</button>
   </form>
-  <div id="admin-signed-in" class="admin-signed-in hidden">
+  <div id="admin-signed-in" hidden>
     <p>This device is signed in as an admin. Open a song to see the admin buttons.</p>
-    <p class="admin-actions"><a class="btn-accent" href="/">Go to the tabs</a> <button id="admin-sign-out" class="btn-ghost" type="button">Sign out on this device</button></p>
+    <p class="row"><a class="button" href="/">Go to the tabs</a> <button id="admin-sign-out" class="button quiet" type="button">Sign out on this device</button></p>
   </div>
-  <p id="admin-error" class="form-error hidden" role="alert"></p>
-</article>`,
-      footer: footerHtml(),
+  <p id="admin-error" class="form-error" role="alert" hidden></p>
+</main>`,
     });
   }
 
   function renderNotFound(req) {
-    const title = 'Page not found | GITARPLK';
-    const description = 'This page does not exist. Browse all tabs on GITARPLK instead.';
-    const songs = sortSongs(listSongs()).filter(hasPlayableScore).slice(0, 8);
-    return fill(templates.page, {
-      title: e(title),
-      description: e(description),
-      head: headTags(req, { path: req.path, title, description, index: false }),
-      content: `<article class="article narrow">
-  <p class="hero-kicker">404</p>
+    const songs = listSongs().slice(-8).reverse();
+    return render(req, {
+      path: req.path,
+      title: 'Page not found | GITARPLK',
+      description: 'This page does not exist. Browse all tabs on GITARPLK instead.',
+      index: false,
+      content: `<main id="main" class="page">
   <h1>This page is not here</h1>
-  <p>The address may be mistyped, or the song was removed. Here are some tabs that play right away:</p>
-  <ul class="link-list">${songs.map((s) => `<li><a href="${e(slug.songPath(s))}">${e(s.title)}</a> <span>${e(s.artist)}</span></li>`).join('')}</ul>
-  <p><a class="btn-accent" href="/">All tabs</a></p>
-</article>`,
-      footer: footerHtml(),
+  <p class="lead">The address may be mistyped, or the song was removed.</p>
+  <p class="row"><a class="button" href="/">All tabs</a></p>
+  ${songs.length ? `<h2>New here</h2>\n  <ul class="song-list single">${songs.map(page.songRowHtml).join('')}</ul>` : ''}
+</main>`,
     });
-  }
-
-  function breadcrumbs(req, items) {
-    const base = baseUrl(req);
-    return {
-      '@context': 'https://schema.org',
-      '@type': 'BreadcrumbList',
-      itemListElement: items.map(([name, href], i) => ({ '@type': 'ListItem', position: i + 1, name, item: base + href })),
-    };
   }
 
   /* ---------------- Crawlers ---------------- */
@@ -344,18 +309,9 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
   async function sitemap(req) {
     const base = baseUrl(req);
     const songs = listSongs();
-    const urls = [
-      { loc: '/', priority: '1.0' },
-      { loc: '/how-to-read-tabs', priority: '0.6' },
-    ];
-    const artists = new Map();
-    for (const song of songs) {
-      if (!hasPlayableScore(song)) continue;
-      artists.set(song.artist, true);
-      const lastmod = await scoreDate(song);
-      urls.push({ loc: slug.songPath(song), priority: '0.8', lastmod });
-    }
-    for (const artist of artists.keys()) urls.push({ loc: slug.artistPath(artist), priority: '0.5' });
+    const urls = [{ loc: '/', priority: '1.0' }, { loc: '/how-to-read-tabs', priority: '0.6' }, { loc: '/new', priority: '0.6' }];
+    for (const song of songs) urls.push({ loc: slug.songPath(song), priority: '0.8', lastmod: await scoreDate(song) });
+    for (const artist of new Set(songs.map((s) => slug.artistPath(s.artist)))) urls.push({ loc: artist, priority: '0.5' });
     return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map((u) => `  <url><loc>${e(base + u.loc)}</loc>${u.lastmod ? `<lastmod>${u.lastmod}</lastmod>` : ''}<priority>${u.priority}</priority></url>`).join('\n')}
@@ -364,29 +320,16 @@ ${urls.map((u) => `  <url><loc>${e(base + u.loc)}</loc>${u.lastmod ? `<lastmod>$
   }
 
   async function scoreDate(song) {
-    const source = song.source || {};
-    const file = source.format === 'gp' && source.file ? path.join(scoresDir, path.basename(source.file)) : source.url ? path.join(publicDir, source.url.replace(/^\/+/, '')) : null;
-    if (!file) return null;
     try {
-      return (await fs.promises.stat(file)).mtime.toISOString().slice(0, 10);
+      return (await fs.promises.stat(path.join(scoresDir, path.basename(song.source.file)))).mtime.toISOString().slice(0, 10);
     } catch {
       return null;
     }
   }
 
-  function robots(req) {
-    return `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`;
-  }
+  const robots = (req) => `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`;
 
-  return { renderHome, renderSong, renderGuide, renderAdmin, renderNotFound, sitemap, robots, slug, songModel, instruments };
-}
-
-/** Points the page's own code at the versioned /v/<buildId>/ URLs. */
-function versioned(html, buildId) {
-  return html
-    .replace('href="style.css"', `href="/v/${buildId}/style.css"`)
-    .replace('src="app.js"', `src="/v/${buildId}/app.js"`)
-    .replace('src="page.js"', `src="/v/${buildId}/page.js"`);
+  return { renderHome, renderArtist, renderSong, renderNew, renderGuide, renderAdmin, renderNotFound, sitemap, robots, describeScore, slug };
 }
 
 /** JSON safe inside a <script> element. */

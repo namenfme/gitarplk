@@ -1,7 +1,7 @@
 /**
  * What a track is, and how drums are drawn and played.
  *
- *   instrumentOf(track)  → { kind, sound, label, short, color }
+ *   instrumentOf(track)  → { kind, sound, label, short }
  *       kind   what the part is, for the UI (name first, then MIDI program)
  *       sound  which synth voice plays it (MIDI program first: that is what
  *              the author chose to hear)
@@ -17,15 +17,15 @@
  * ------------------------------------------------------------------ */
 
 const KINDS = {
-  electric: { label: 'Electric guitar', short: 'Guitar', color: '#ff6b3d' },
-  acoustic: { label: 'Acoustic guitar', short: 'Guitar', color: '#e8a33d' },
-  bass: { label: 'Bass', short: 'Bass', color: '#3d8bff' },
-  drums: { label: 'Drums', short: 'Drums', color: '#22b07d' },
-  keys: { label: 'Keys', short: 'Keys', color: '#a26bff' },
-  strings: { label: 'Strings', short: 'Strings', color: '#d65db1' },
-  winds: { label: 'Winds', short: 'Winds', color: '#e0c341' },
-  synth: { label: 'Synth', short: 'Synth', color: '#20b8c8' },
-  voice: { label: 'Vocals', short: 'Vocals', color: '#ff5c8a' },
+  electric: { label: 'Electric guitar', short: 'Guitar' },
+  acoustic: { label: 'Acoustic guitar', short: 'Guitar' },
+  bass: { label: 'Bass', short: 'Bass' },
+  drums: { label: 'Drums', short: 'Drums' },
+  keys: { label: 'Keys', short: 'Keys' },
+  strings: { label: 'Strings', short: 'Strings' },
+  winds: { label: 'Winds', short: 'Winds' },
+  synth: { label: 'Synth', short: 'Synth' },
+  voice: { label: 'Vocals', short: 'Vocals' },
 };
 
 const NAME_RULES = [
@@ -37,37 +37,42 @@ const NAME_RULES = [
   ['winds', /\b(horns?|brass|trumpets?|trombone|sax(ophone)?|flute|clarinet|oboe|tuba)\b/i],
   ['synth', /\b(synth|pad|lead synth|arp)\b/i],
   ['acoustic', /\b(acoustic|nylon|classical|steel[- ]string|12[- ]string)\b/i],
-  ['electric', /\b(guitar|gtr|gitar|lead|rhythm|riff|solo|dist(ortion)?|clean|overdrive|crunch)\b/i],
+  ['electric', /\b(electric|dist(ortion)?|overdrive|crunch)\b/i],
+  ['guitar', /\b(guitar|gtr|gitar|lead|rhythm|riff|solo|clean)\b/i],
 ];
 
-/** General MIDI program → [kind, sound]. */
+/** General MIDI program → [kind, sound]. The sounds are defined in sound/. */
 function fromProgram(program) {
   const p = Number.isFinite(program) ? program : 25;
-  if (p <= 7) return ['keys', 'piano'];
+  if (p <= 3) return ['keys', 'piano'];
+  if (p <= 5) return ['keys', 'epiano'];
+  if (p <= 7) return ['keys', 'harp'];
+  if (p === 12 || p === 13 || p === 15) return ['keys', 'mallet'];
   if (p <= 15) return ['keys', 'bells'];
-  if (p <= 20) return ['keys', 'organ'];
-  if (p <= 23) return ['winds', 'reed'];
+  if (p <= 23) return ['keys', 'organ'];
   if (p <= 25) return ['acoustic', p === 24 ? 'nylon' : 'steel'];
   if (p <= 31) return ['electric', 'electric'];
   if (p <= 39) return ['bass', p >= 38 ? 'synthbass' : 'bass'];
-  if (p === 46) return ['strings', 'harp'];
+  if (p === 45 || p === 46) return ['strings', 'harp'];
   if (p <= 51) return ['strings', 'strings'];
-  if (p <= 54) return ['voice', 'choir'];
-  if (p === 55) return ['synth', 'synthlead'];
+  if (p <= 53) return ['voice', 'voice'];
+  if (p === 54) return ['voice', 'choir'];
+  if (p === 55) return ['synth', 'lead'];
   if (p <= 63) return ['winds', 'brass'];
-  if (p <= 79) return ['winds', 'reed'];
-  if (p <= 87) return ['synth', 'synthlead'];
+  if (p <= 71) return ['winds', 'reed'];
+  if (p <= 79) return ['winds', 'flute'];
+  if (p <= 87) return ['synth', 'lead'];
   if (p <= 103) return ['synth', 'pad'];
-  if (p <= 107) return ['acoustic', 'steel'];
-  if (p === 108) return ['keys', 'bells'];
+  if (p <= 107) return ['acoustic', 'banjo'];
+  if (p === 108) return ['keys', 'mallet'];
   if (p <= 111) return ['strings', 'strings'];
-  if (p <= 119) return ['keys', 'bells'];
+  if (p <= 119) return ['keys', 'mallet'];
   return ['synth', 'pad'];
 }
 
 /**
  * @param {object} track model track
- * @returns {{ kind: string, sound: string, label: string, short: string, color: string }}
+ * @returns {{ kind: string, sound: string, label: string, short: string }}
  */
 export function instrumentOf(track) {
   if (!track) return { kind: 'electric', sound: 'electric', ...KINDS.electric };
@@ -79,11 +84,13 @@ export function instrumentOf(track) {
   const name = String(track.name || '');
   const named = NAME_RULES.find(([, re]) => re.test(name));
   if (named && named[0] !== 'drums') {
-    kind = named[0];
+    // "Guitar 1" is as acoustic or as electric as the sound picked for it.
+    if (named[0] === 'guitar') kind = kind === 'acoustic' ? 'acoustic' : 'electric';
+    else kind = named[0];
     // A part called "Bass" on a guitar program, or a 4/5-string staff tuned
     // low, is played by the bass whatever the file says.
     if (kind === 'bass' && sound !== 'synthbass') sound = 'bass';
-    if ((kind === 'electric' || kind === 'acoustic') && !['electric', 'nylon', 'steel'].includes(sound)) sound = kind === 'acoustic' ? 'steel' : 'electric';
+    if ((kind === 'electric' || kind === 'acoustic') && !['electric', 'nylon', 'steel', 'banjo'].includes(sound)) sound = kind === 'acoustic' ? 'steel' : 'electric';
     if (kind === 'acoustic' && sound === 'electric') sound = /nylon|classical/i.test(name) ? 'nylon' : 'steel';
   }
   if (kind !== 'bass' && strings.length && strings.length <= 5 && lowest <= 36) {
@@ -92,6 +99,9 @@ export function instrumentOf(track) {
   }
   return { kind, sound, ...KINDS[kind] };
 }
+
+/** Which of the band's sounds plays a track. */
+export const soundOf = (track) => instrumentOf(track).sound;
 
 /** "Electric guitar, 6 strings, capo 2", "Drums", "Keys, notation". */
 export function describeTrack(track, info = instrumentOf(track)) {
@@ -118,9 +128,12 @@ export function toneOf(track) {
   return 'clean';
 }
 
-/** Tracks drawn as tablature (they have strings and frets). */
-export function hasTablature(track) {
-  return Boolean(track && !track.isPercussion && track.strings && track.strings.length);
+/** The part shown when a song opens: the first guitar, else the first part with notes. */
+export function defaultTrack(song) {
+  const indexes = song.tracks.map((_, i) => i);
+  const hasNotes = (i) => song.tracks[i].measures.some((m) => m.voices.some((v) => v.some((b) => b.notes.length)));
+  const guitars = indexes.filter((i) => ['electric', 'acoustic'].includes(instrumentOf(song.tracks[i]).kind));
+  return guitars.find(hasNotes) ?? indexes.find(hasNotes) ?? guitars[0] ?? 0;
 }
 
 /* ------------------------------------------------------------------ *
@@ -162,7 +175,7 @@ export const DRUMS = {
   56: D('Cowbell', 'CB', 0, 't', 'cowbell', { pan: 0.2, gain: 0.7 }),
   57: D('Crash 2', 'CC', -1, 'X', 'crash', { rate: 1.08, pan: 0.36, gain: 0.75 }),
   58: D('Vibraslap', 'VS', 1, 't', 'agogoLow', { rate: 0.6, gain: 0.5 }),
-  59: D('Ride 2', 'RD', 2, 'x', 'ride2', { rate: 0.94, pan: 0.42, gain: 0.6 }),
+  59: D('Ride 2', 'RD', 2, 'x', 'ride', { rate: 0.94, pan: 0.42, gain: 0.6 }),
   60: D('High bongo', 'BG', 1, 'o', 'bongoHigh', { pan: -0.2 }),
   61: D('Low bongo', 'BG', 2, 'o', 'bongoLow', { pan: -0.1 }),
   62: D('Muted conga', 'CG', 3, 'x', 'congaHigh', { choke: 0.12, pan: 0.1 }),
@@ -192,14 +205,14 @@ export const DRUMS = {
   86: D('Surdo', 'SU', 6, 'o', 'tomFloor', { rate: 0.8 }),
   87: D('Muted surdo', 'SU', 6, 'x', 'tomFloor', { rate: 0.8, choke: 0.18 }),
   // Guitar Pro 6/7 articulations beyond the GM kit
-  29: D('Ride 2 choke', 'RD', 2, 'x', 'ride2', { choke: 0.12, pan: 0.42, gain: 0.6 }),
+  29: D('Ride 2 choke', 'RD', 2, 'x', 'ride', { choke: 0.12, pan: 0.42, gain: 0.6 }),
   30: D('Reverse cymbal', 'RC', -3, 'X', 'crash', { gain: 0.6 }),
   31: D('Sticks', 'ST', 3, 'x', 'stick', { gain: 0.8 }),
   33: D('Metronome', 'MT', 3, 'x', 'claves', { rate: 1.4, gain: 0.5 }),
   34: D('Metronome bell', 'MT', 3, 'o', 'cowbell', { rate: 1.4, gain: 0.5 }),
   91: D('Rim shot', 'RS', 3, 'd', 'rimshot'),
   92: D('Half-open hi-hat', 'HH', -1, 'half', 'hatHalf', { group: 'hat', pan: -0.32, gain: 0.8 }),
-  93: D('Ride edge', 'RD', 0, 'x', 'ride2', { pan: 0.4, gain: 0.6 }),
+  93: D('Ride edge', 'RD', 0, 'x', 'ride', { pan: 0.4, gain: 0.6 }),
   94: D('Ride choke', 'RD', 0, 'x', 'ride', { choke: 0.12, pan: 0.4, gain: 0.6 }),
   95: D('Splash choke', 'SP', -2, 'x', 'splash', { choke: 0.12, pan: -0.15, gain: 0.7 }),
   96: D('China choke', 'CH', -3, 'X', 'china', { choke: 0.12, pan: 0.45, gain: 0.7 }),
@@ -231,7 +244,7 @@ export const DRUMS = {
   123: D('Bell tree', 'BT', -2, 't', 'triangle', { rate: 1.2, gain: 0.4 }),
   124: D('Golpe', 'GO', 3, 'x', 'stick', { gain: 0.5 }),
   125: D('Golpe', 'GO', 3, 'x', 'stick', { gain: 0.5 }),
-  126: D('Ride 2', 'RD', 2, 'x', 'ride2', { rate: 0.94, pan: 0.42, gain: 0.6 }),
+  126: D('Ride 2', 'RD', 2, 'x', 'ride', { rate: 0.94, pan: 0.42, gain: 0.6 }),
   127: D('Ride 2 bell', 'RB', 2, 'd', 'rideBell', { rate: 0.94, pan: 0.42, gain: 0.65 }),
 };
 
@@ -240,6 +253,3 @@ const UNKNOWN_DRUM = D('Percussion', '?', 3, 'x', 'stick', { gain: 0.6 });
 export function drumInfo(id) {
   return DRUMS[id] || UNKNOWN_DRUM;
 }
-
-/** Ids drawn in the drum editor palette, most common first. */
-export const DRUM_PALETTE = [42, 46, 44, 38, 37, 91, 36, 49, 57, 51, 53, 52, 55, 50, 48, 45, 43];

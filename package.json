@@ -6,9 +6,6 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test tests/",
-    "seed": "node scripts/seed-songs.mjs",
-    "attach": "node scripts/attach-scores.mjs",
-    "verify:converter": "node scripts/verify-converter.mjs",
     "verify:mobile": "node scripts/verify-mobile.mjs",
     "verify:ui": "node scripts/verify-ui.mjs"
   },

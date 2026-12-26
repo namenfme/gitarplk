@@ -1,0 +1,21 @@
+    <main id="main" class="home">
+        <section class="hero" id="hero">
+            <div class="hero-photo" aria-hidden="true">
+                <img class="on-dark" src="/img/stage-2400.webp" srcset="/img/stage-1280.webp 1280w, /img/stage-2400.webp 2400w" sizes="100vw" alt="" width="2400" height="1350" decoding="async">
+                <img class="on-light" src="/img/studio-2400.webp" srcset="/img/studio-1280.webp 1280w, /img/studio-2400.webp 2400w" sizes="100vw" alt="" width="2400" height="1350" decoding="async">
+            </div>
+            <canvas id="strings" class="hero-strings" aria-hidden="true"></canvas>
+            <div class="hero-text">
+                <h1><span data-cut>Tabs you</span> <span data-cut>can hear</span></h1>
+                <p class="hero-lead"><span data-cut>Guitar, bass and drums. Follow the notes, slow them down, loop the hard part.</span></p>
+                <div class="hero-act">
+                    {{search}}
+                    <button class="button" type="button" data-open-file data-cut><svg aria-hidden="true"><use href="#i-upload"/></svg>Open a Guitar Pro file</button>
+                    {{write}}
+                </div>
+            </div>
+        </section>
+{{sections}}
+        <input id="file" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx" hidden>
+        <div id="drop" class="drop" hidden><p>Drop the file to open it</p></div>
+    </main>

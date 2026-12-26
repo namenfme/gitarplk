@@ -1,7 +1,11 @@
 /**
- * Builds the instrument sample packs in public/samples/ from CC0 libraries.
+ * Builds packs of instrument recordings from CC0 libraries.
  *
  * Run with: node scripts/build-samples.mjs [pack ...]      (macOS: uses afconvert)
+ *
+ * drums and piano go to public/samples/, where the page loads them. electric,
+ * bass and nylon go to scripts/sources/: scripts/build-strings.mjs takes the
+ * plucks for the string model out of them.
  *
  * You only need this to change the sounds; the finished packs are committed.
  * Sources are downloaded once into a cache folder (SAMPLE_CACHE, default: the
@@ -13,8 +17,7 @@
  *   - tuned notes are measured, and their deviation from equal temperament is
  *     stored in cents so the player can cancel it
  *   - electric guitar and bass get a seamless loop: a whole number of periods,
- *     levelled and cross-faded. The player loops it under a natural decay, so
- *     a chord rings as long as the score asks for, even at 25 % speed
+ *     levelled and cross-faded (build-strings.mjs only reads the attack)
  *
  * Pack format (.bin): uint32 LE header length, JSON header, then the AAC (m4a)
  * files back to back. Header: { samples: [{ id, midi?, cents?, gain, offset,
@@ -28,7 +31,8 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = path.join(ROOT, 'public', 'samples');
+const PLAYED = path.join(ROOT, 'public', 'samples');
+const SOURCES = path.join(ROOT, 'scripts', 'sources');
 const CACHE = process.env.SAMPLE_CACHE || path.join(os.tmpdir(), 'gitarplk-sample-cache');
 const SR = 44100;
 
@@ -402,7 +406,7 @@ async function buildSample(spec, pack) {
 
 const wanted = process.argv.slice(2);
 fs.mkdirSync(CACHE, { recursive: true });
-fs.mkdirSync(OUT, { recursive: true });
+for (const dir of [PLAYED, SOURCES]) fs.mkdirSync(dir, { recursive: true });
 for (const [name, pack] of Object.entries(PACKS)) {
   if (wanted.length && !wanted.includes(name)) continue;
   console.log(`\n${name}`);
@@ -418,6 +422,6 @@ for (const [name, pack] of Object.entries(PACKS)) {
   const size = Buffer.alloc(4);
   size.writeUInt32LE(header.length);
   const file = Buffer.concat([size, header, ...built.map((b) => b.data)]);
-  fs.writeFileSync(path.join(OUT, `${name}.bin`), file);
+  fs.writeFileSync(path.join(['drums', 'piano'].includes(name) ? PLAYED : SOURCES, `${name}.bin`), file);
   console.log(`  -> public/samples/${name}.bin  ${(file.length / 1024).toFixed(0)} KB, ${samples.length} samples`);
 }

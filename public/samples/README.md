@@ -1,29 +1,30 @@
-# Instrument samples
+# Recordings the sound engine uses
 
-The band engine (`public/engine/audio.js`) plays every part of a score from
-five sample packs. Each `.bin` pack is built by `scripts/build-samples.mjs`
-from public-domain recordings; the format is described at the top of that
-script (a JSON header, then AAC files back to back).
+The engine (`public/engine/sound/`) makes most of its sound itself: strings
+are simulated, and organ, strings, pads, winds, voices and synth leads are
+synthesised. Three small packs of recordings help it. All of them come from
+public-domain libraries.
 
-| Pack           | Plays                                  | Source                                                                                                         | Licence |
-|----------------|----------------------------------------|----------------------------------------------------------------------------------------------------------------|---------|
-| `electric.bin` | electric guitars, palm mutes           | Karoryfer Samples, Black And Green Guitars, black guitar, `ord/twang` and `stac` ([repo](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars)) | CC0 1.0 |
-| `bass.bin`     | bass, synth bass                       | Karoryfer Samples, Black And Blue Basses, `darkblack` ([repo](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses)) | CC0 1.0 |
-| `nylon.bin`    | nylon and steel-string guitars, harp   | FreePats, Spanish Classical Guitar, version 2019-06-18 ([page](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html)) | CC0 1.0 |
-| `piano.bin`    | piano, bells                           | Osiris Piano, mic A ([repo](https://github.com/sfzinstruments/Osiris_Piano))                    | CC0 1.0 |
-| `drums.bin`    | drum kit and percussion                | Karoryfer Samples, Big Rusty Drums and Swirly Drums; Virtuosity Drums (hand percussion) ([1](https://github.com/sfzinstruments/karoryfer.big-rusty-drums), [2](https://github.com/sfzinstruments/karoryfer.swirly-drums), [3](https://github.com/sfzinstruments/virtuosity_drums)) | CC0 1.0 |
+| Pack            | What it is for                                              | Made by                      |
+|-----------------|-------------------------------------------------------------|------------------------------|
+| `strings-1.bin` | plucks, about 60 ms each, that set the simulated strings of guitars and basses in motion | `scripts/build-strings.mjs` from `scripts/sources/` |
+| `drums.bin`     | drum kit and percussion hits                                | `scripts/build-samples.mjs`  |
+| `piano.bin`     | piano notes                                                 | `scripts/build-samples.mjs`  |
 
-Organ, strings, pads, winds, voices and synth leads have no pack: the engine
-synthesises them.
+The file formats are described at the top of the two scripts.
+
+## Where the recordings come from
+
+| Recording                         | Source                                                                                                         | Licence |
+|-----------------------------------|----------------------------------------------------------------------------------------------------------------|---------|
+| electric guitar plucks and mutes  | Karoryfer Samples, Black And Green Guitars, black guitar, `ord/twang` and `stac` ([repo](https://github.com/sfzinstruments/karoryfer.black-and-green-guitars)) | CC0 1.0 |
+| bass plucks                       | Karoryfer Samples, Black And Blue Basses, `darkblack` ([repo](https://github.com/sfzinstruments/karoryfer.black-and-blue-basses)) | CC0 1.0 |
+| nylon guitar plucks               | FreePats, Spanish Classical Guitar, version 2019-06-18 ([page](https://freepats.zenvoid.org/Guitar/acoustic-guitar.html)) | CC0 1.0 |
+| piano                             | Osiris Piano, mic A ([repo](https://github.com/sfzinstruments/Osiris_Piano))                                    | CC0 1.0 |
+| drums                             | Karoryfer Samples, Big Rusty Drums and Swirly Drums; Virtuosity Drums (hand percussion) ([1](https://github.com/sfzinstruments/karoryfer.big-rusty-drums), [2](https://github.com/sfzinstruments/karoryfer.swirly-drums), [3](https://github.com/sfzinstruments/virtuosity_drums)) | CC0 1.0 |
 
 CC0 1.0 Universal is a public-domain dedication: the recordings may be used,
 changed and shared without asking or crediting, though credit is given here.
 
-Processing: drum microphones are mixed to one mono hit; leading silence is
-cut, tails are faded and peaks set to -1 dBFS; tuned notes are measured and
-their deviation from equal temperament stored in cents; electric guitar and
-bass notes get a seamless loop so they can ring as long as a score asks.
-
-`guitar/*.m4a` are the single electric-guitar notes the first version of the
-player used (Black And Green Guitars, CC0 1.0). The current engine does not
-load them.
+Give a pack a new file name when its content changes (`strings-2.bin`):
+browsers keep these files for a week.

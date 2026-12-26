@@ -1,0 +1,98 @@
+    <main id="main" class="song new">
+        <section id="start" class="start">
+            <h1>New tab</h1>
+            <div class="start-ways">
+                <button id="pick" class="pick" type="button">
+                    <svg aria-hidden="true"><use href="#i-upload"/></svg>
+                    <b>Open a Guitar Pro file</b>
+                    <span>Choose a file, or drop it on this page. It opens right away with every part, and only you see it until you publish.</span>
+                </button>
+                <div id="write" class="start-write">
+                    <b>Or write the tab yourself</b>
+                    <span>Start with one instrument. You can add the others later.</span>
+                    <div class="start-kinds">
+                        <button type="button" data-write="guitar"><svg aria-hidden="true"><use href="#i-electric"/></svg>Guitar</button>
+                        <button type="button" data-write="bass"><svg aria-hidden="true"><use href="#i-bass"/></svg>Bass</button>
+                        <button type="button" data-write="drums"><svg aria-hidden="true"><use href="#i-drums"/></svg>Drums</button>
+                    </div>
+                </div>
+            </div>
+            <p id="start-draft" class="start-draft" hidden><span>You have an unpublished tab here: <b id="draft-name"></b></span> <button id="draft-open" class="button" type="button">Continue</button> <button id="draft-drop" class="button quiet" type="button">Discard it</button></p>
+            <p id="start-error" class="form-error" role="alert" hidden></p>
+            <input id="file" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx" hidden>
+        </section>
+
+        <section id="draft" hidden>
+            <form id="publish" class="publish" novalidate>
+                <label class="field"><span>Song</span><input id="new-title" maxlength="120" autocomplete="off" required></label>
+                <label class="field"><span>Artist</span><input id="new-artist" maxlength="120" autocomplete="off" list="artists" required></label>
+                <button id="btn-publish" class="button" type="submit">Publish</button>
+                <button id="btn-edit" class="button quiet" type="button">Edit</button>
+                <button id="btn-over" class="button quiet" type="button">Start over</button>
+                <datalist id="artists">{{artists}}</datalist>
+                <p id="publish-error" class="form-error" role="alert" hidden></p>
+            </form>
+            <p id="part-line" class="part-line"></p>
+
+            <div id="tools" class="tools" hidden>
+            <div class="tools-row" role="toolbar" aria-label="Notes">
+                <div class="tools-group" data-for="notes">
+                    <button type="button" data-do="setDuration" data-arg="1" title="Whole note" aria-label="Whole note"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="15.5" rx="5" ry="3.4" fill="none" stroke="currentColor" stroke-width="2.2"/></svg></button>
+                    <button type="button" data-do="setDuration" data-arg="2" title="Half note" aria-label="Half note"><svg viewBox="0 0 24 24"><ellipse cx="9.5" cy="17.5" rx="3.9" ry="2.6" transform="rotate(-20 9.5 17.5)" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M13.4 16V4" stroke="currentColor" stroke-width="1.6"/></svg></button>
+                    <button type="button" data-do="setDuration" data-arg="4" title="Quarter note" aria-label="Quarter note"><svg viewBox="0 0 24 24"><ellipse cx="9.5" cy="17.5" rx="4.4" ry="3.2" transform="rotate(-20 9.5 17.5)" fill="currentColor"/><path d="M13.4 16V4" stroke="currentColor" stroke-width="1.6"/></svg></button>
+                    <button type="button" data-do="setDuration" data-arg="8" title="Eighth note" aria-label="Eighth note"><svg viewBox="0 0 24 24"><ellipse cx="8.5" cy="17.5" rx="4.4" ry="3.2" transform="rotate(-20 8.5 17.5)" fill="currentColor"/><path d="M12.4 16V3.6c.5 3.4 5 3.8 4 9.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+                    <button type="button" data-do="setDuration" data-arg="16" title="Sixteenth note" aria-label="Sixteenth note"><svg viewBox="0 0 24 24"><ellipse cx="8.5" cy="17.5" rx="4.4" ry="3.2" transform="rotate(-20 8.5 17.5)" fill="currentColor"/><path d="M12.4 16V2.6c.5 3 5 3.4 4 7.6M12.4 7c.5 3 5 3.4 4 7.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+                    <button type="button" data-do="setDuration" data-arg="32" title="Thirty-second note" aria-label="Thirty-second note"><svg viewBox="0 0 24 24"><ellipse cx="8.5" cy="18.5" rx="4.4" ry="3.2" transform="rotate(-20 8.5 18.5)" fill="currentColor"/><path d="M12.4 17V1.6c.5 2.6 5 3 4 6.4M12.4 5.6c.5 2.6 5 3 4 6.4M12.4 9.6c.5 2.6 5 3 4 6.4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+                    <button type="button" data-do="toggleDot" title="Dot: half as long again (.)" aria-label="Dotted"><svg viewBox="0 0 24 24"><ellipse cx="8" cy="17.5" rx="4.4" ry="3.2" transform="rotate(-20 8 17.5)" fill="currentColor"/><path d="M11.9 16V4" stroke="currentColor" stroke-width="1.6"/><circle cx="17.5" cy="17" r="2" fill="currentColor"/></svg></button>
+                    <button type="button" data-do="toggleTriplet" title="Triplet: three in the time of two (/)" aria-label="Triplet"><b>3</b></button>
+                </div>
+                <div class="tools-group" data-for="strings">
+                    <button type="button" data-do="toggle" data-arg="legato" title="Hammer-on or pull-off to the next note (H)">Hammer</button>
+                    <button type="button" data-do="toggle" data-arg="slide" title="Slide to the next note (S)">Slide</button>
+                    <button type="button" data-do="toggle" data-arg="bend" title="Bend: full, half, bend and release (B)">Bend</button>
+                    <button type="button" data-do="toggle" data-arg="vibrato" title="Vibrato (V)">Vibrato</button>
+                    <button type="button" data-do="toggle" data-arg="palmMute" title="Palm mute (P)">Palm mute</button>
+                    <button type="button" data-do="toggle" data-arg="letRing" title="Let ring (I)">Let ring</button>
+                    <button type="button" data-do="toggle" data-arg="dead" title="Dead note (X)">Dead</button>
+                    <button type="button" data-do="toggle" data-arg="harmonic" title="Harmonic (N)">Harmonic</button>
+                    <button type="button" data-do="toggle" data-arg="tie" title="Tie: hold the note before (T)">Tie</button>
+                    <button type="button" data-do="toggle" data-arg="accent" title="Accent (A)">Accent</button>
+                </div>
+                <div class="tools-group" data-for="drums" id="drum-pads"></div>
+                <div class="tools-group edits">
+                    <button type="button" data-do="clear" title="Delete the note (Backspace)" aria-label="Delete the note"><svg><use href="#i-trash"/></svg></button>
+                    <button type="button" data-do="undo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg><use href="#i-undo"/></svg></button>
+                    <button type="button" data-do="redo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo"><svg><use href="#i-redo"/></svg></button>
+                </div>
+                <div class="tools-group menus">
+                    <button type="button" data-menu="bar" aria-expanded="false">Bar <span id="tools-bar">1</span></button>
+                    <button type="button" data-menu="part" aria-expanded="false">Part</button>
+                </div>
+            </div>
+            <div id="menu-bar" class="tools-menu" hidden>
+                <div class="row"><button type="button" data-do="addBar" title="Ctrl+Enter">Add a bar</button><button type="button" data-do="copy" title="Copies the loop, or this bar (Ctrl+C)">Copy</button><button type="button" data-do="paste" title="Ctrl+V">Paste</button><button type="button" data-do="deleteBar">Delete the bar</button></div>
+                <div class="row fields">
+                    <label class="field"><span>Time signature from here</span><select id="bar-time"><option>4/4</option><option>3/4</option><option>2/4</option><option>5/4</option><option>6/4</option><option>7/4</option><option>6/8</option><option>7/8</option><option>9/8</option><option>12/8</option><option>5/8</option><option>3/8</option></select></label>
+                    <label class="field"><span>Beats per minute from here</span><input id="bar-tempo" type="number" min="20" max="400" step="1" inputmode="numeric"></label>
+                    <label class="field"><span>Section name</span><input id="bar-section" maxlength="40" placeholder="Verse, Chorus, Solo" autocomplete="off"></label>
+                    <label class="field"><span>Repeat ends here</span><select id="bar-repeat"><option value="0">No</option><option value="2">Play twice</option><option value="3">Play 3 times</option><option value="4">Play 4 times</option><option value="8">Play 8 times</option></select></label>
+                </div>
+                <div class="row"><button type="button" id="bar-repeat-start" data-do="toggleRepeatStart" aria-pressed="false">Repeat starts here</button></div>
+            </div>
+            <div id="menu-part" class="tools-menu" hidden>
+                <div class="row fields">
+                    <label class="field"><span>Name</span><input id="part-rename" maxlength="60" autocomplete="off"></label>
+                    <label class="field" data-for="strings"><span>Tuning</span><select id="part-tuning"></select></label>
+                    <label class="field" data-for="guitar"><span>Sound</span><select id="part-sound"></select></label>
+                </div>
+                <div class="row"><button type="button" data-do="addPart" data-arg="guitar">Add a guitar</button><button type="button" data-do="addPart" data-arg="bass">Add a bass</button><button type="button" data-do="addPart" data-arg="drums">Add drums</button><button type="button" data-do="deletePart">Delete this part</button></div>
+            </div>
+            </div>
+            <p id="tools-note" class="tools-note" hidden>This part has no strings, so it can be played but not edited here.</p>
+
+            <div id="sheet" class="sheet-host"></div>
+            <p id="tools-help" class="tools-help" hidden></p>
+        </section>
+        <div id="drop" class="drop" hidden><p>Drop the file to open it</p></div>
+    </main>
+{{dock}}

@@ -40,13 +40,13 @@ export async function initAdminPage() {
   const error = document.getElementById('admin-error');
 
   const show = (admin) => {
-    intro.classList.toggle('hidden', admin);
-    form.classList.toggle('hidden', admin);
-    signedIn.classList.toggle('hidden', !admin);
+    intro.hidden = admin;
+    form.hidden = admin;
+    signedIn.hidden = !admin;
   };
   const fail = (message) => {
     error.textContent = message;
-    error.classList.toggle('hidden', !message);
+    error.hidden = !message;
   };
 
   if (adminToken()) {

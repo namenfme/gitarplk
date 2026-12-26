@@ -5,7 +5,7 @@
  * the choice; without a saved choice the page follows system changes live.
  *
  * Canvas tabs pick the change up through a 'themechange' event on document
- * (see engine/renderer.js).
+ * (see engine/sheet/sheet.js).
  */
 
 const KEY = 'gitarplk.theme';
@@ -35,7 +35,7 @@ export function initTheme(button) {
       button.title = `Switch to ${next} theme`;
     }
     const meta = document.querySelectorAll('meta[name="theme-color"]');
-    const color = getComputedStyle(document.documentElement).getPropertyValue('--plate').trim();
+    const color = getComputedStyle(document.documentElement).getPropertyValue('--paper').trim();
     meta.forEach((m) => {
       if (color) m.setAttribute('content', color);
       m.removeAttribute('media');

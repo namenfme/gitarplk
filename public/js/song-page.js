@@ -1,162 +1,127 @@
 /**
- * The words around a song: page title, meta description and the "About this
- * tab" block under the score (parts, tempo, tuning, rig and a plain-text
- * version of the tab).
- *
- * Shared by server.js, which renders them into the HTML so search engines
- * read real text, and by the browser, which redraws them when another song
- * is opened without a page load. No DOM access here.
+ * The words around a song: page title, meta description, the "About this tab"
+ * block and the rows of the song list. Rendered by the server, so search
+ * engines and screen readers get real text. No DOM access here.
  */
 
 import { instrumentOf, describeTrack, kindInfo } from '../engine/instruments.js';
+import { buildTimeline } from '../engine/model.js';
+import { tuningName } from '../engine/tuning.js';
 import { textTab } from '../engine/text-tab.js';
 import { songPath, artistPath } from './slug.js';
 
 export const SITE_NAME = 'GITARPLK';
 
 export function escapeHtml(text) {
-  return String(text ?? '').replace(
-    /[&<>"']/g,
-    (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]
-  );
+  return String(text ?? '').replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 }
 
-/** True when the record has a score the engine can play. */
-export function hasPlayableScore(song) {
-  const source = song.source || {};
-  if (source.format === 'gp') return Boolean(source.file || source.url);
-  if (source.format === 'gplk') return Boolean(source.data || source.url);
-  if (source.format === 'alphatex') return Boolean(source.data);
-  if (source.format === 'ascii') return Boolean(song.tab);
-  return false;
+const e = escapeHtml;
+
+/** 225 → "3:45" */
+export function clock(seconds) {
+  const s = Math.max(0, Math.floor(seconds || 0));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/** "Ode to Joy Tab by Ludwig van Beethoven with Playback | GITARPLK" */
+/** What the site keeps about a score next to its title. `show` is the main part. */
+export function factsOf(model, show = 0) {
+  const main = model.tracks[show] || model.tracks[0];
+  return {
+    bpm: Math.round(model.tempo),
+    bars: model.masterBars.length,
+    seconds: Math.round(buildTimeline(model).duration),
+    parts: model.tracks.length,
+    kinds: partKinds(model),
+    tuning: main.isPercussion ? '' : tuningName(main.strings),
+  };
+}
+
+/** Kinds of instrument in a score, in order of first appearance. */
+export function partKinds(model) {
+  return [...new Set(((model && model.tracks) || []).map((track) => instrumentOf(track).kind))];
+}
+
+/** Lower case, no accents: what the search compares. */
+export function searchable(text) {
+  return String(text ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '');
+}
+
+/** True when every word of the query is somewhere in the text. */
+export function matches(text, query) {
+  const words = searchable(query).split(/\s+/).filter(Boolean);
+  return words.every((word) => text.includes(word));
+}
+
+/* ------------------------------------------------------------------ *
+ * Titles and descriptions
+ * ------------------------------------------------------------------ */
+
 export function songTitle(song) {
-  if (!hasPlayableScore(song)) return `${song.title} by ${song.artist}: Guitar Rig & Tone | ${SITE_NAME}`;
   const base = `${song.title} Tab by ${song.artist}`;
   return `${base}${base.length < 34 ? ' with Playback' : ''} | ${SITE_NAME}`;
 }
 
 /** "guitar, bass, drums and keys" */
 export function partsPhrase(model) {
-  if (!model || !model.tracks.length) return '';
-  const names = [];
-  const kinds = model.tracks.map((track) => instrumentOf(track).kind);
+  const kinds = partKinds(model);
   // "guitar" alone reads best, unless an acoustic part sits next to it.
   const electric = kinds.includes('acoustic') ? 'electric guitar' : 'guitar';
-  for (const kind of kinds) {
-    const name = { electric, acoustic: 'acoustic guitar', bass: 'bass', drums: 'drums', keys: 'keys', strings: 'strings', winds: 'winds', synth: 'synth', voice: 'vocals' }[kind];
-    if (name && !names.includes(name)) names.push(name);
-  }
-  if (names.length < 2) return names.join('');
-  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+  const words = { electric, acoustic: 'acoustic guitar', bass: 'bass', drums: 'drums', keys: 'keys', strings: 'strings', winds: 'winds', synth: 'synth', voice: 'vocals' };
+  const names = kinds.map((kind) => words[kind]);
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 export function songDescription(song, model) {
-  const tuning = song.tuning ? `, ${song.tuning} tuning` : '';
-  if (!hasPlayableScore(song) || !model) {
-    const amp = song.rig && song.rig.amp && song.rig.amp.model;
-    return clip(`${song.title} by ${song.artist}: guitar rig and tone settings${amp ? ` (${amp}` : ''}${amp ? ', pedals and amp knobs)' : ''}${tuning}. No tab has been added for this song yet.`);
-  }
   const parts = partsPhrase(model);
-  return clip(
-    `Interactive ${song.title} tab by ${song.artist}${parts ? ` with ${parts}` : ''}. ${Math.round(model.tempo || song.bpm || 120)} BPM${tuning}. ` +
-      'Hear every part, slow it down, loop the hard bits and learn it online.'
-  );
+  const text =
+    `Interactive ${song.title} tab by ${song.artist}${parts ? ` with ${parts}` : ''}. ` +
+    `${song.bpm || 120} BPM${song.tuning ? `, ${lowerFirst(song.tuning)}` : ''}. Hear every part, slow it down, loop the hard bits and learn it online.`;
+  return text.length <= 165 ? text : `${text.slice(0, 164).replace(/\s+\S*$/, '')}…`;
 }
 
-function clip(text, max = 165) {
-  if (text.length <= max) return text;
-  return `${text.slice(0, max - 1).replace(/\s+\S*$/, '')}…`;
+const lowerFirst = (text) => (/^Standard/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
+
+/* ------------------------------------------------------------------ *
+ * Blocks of HTML
+ * ------------------------------------------------------------------ */
+
+/** Songs grouped under their artists, both in alphabetical order. */
+export function songListHtml(songs) {
+  const artists = new Map();
+  const order = (a, b) => a.artist.localeCompare(b.artist, 'en', { sensitivity: 'base' }) || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
+  for (const song of songs.slice().sort(order)) {
+    const key = searchable(song.artist);
+    if (!artists.has(key)) artists.set(key, []);
+    artists.get(key).push(song);
+  }
+  return [...artists.values()]
+    .map(
+      (group) => `<li class="song-group">
+  <h3><a href="${e(artistPath(group[0].artist))}">${e(group[0].artist)}</a></h3>
+  <ul>${group.map(songRowHtml).join('')}</ul>
+</li>`
+    )
+    .join('\n');
 }
 
-/**
- * The "About this tab" block (HTML). `model` may be null for a song with no
- * tab yet; `trackIndex` picks the part written out as text.
- */
-export function aboutHtml(song, model, trackIndex = 0) {
-  const e = escapeHtml;
-  const out = [];
-  out.push(`<h2>About this ${model ? 'tab' : 'song'}</h2>`);
-
-  if (model) {
-    const facts = [`${Math.round(model.tempo || song.bpm || 120)} BPM`];
-    const ts = model.masterBars[0] && model.masterBars[0].timeSignature;
-    if (ts) facts.push(`${ts[0]}/${ts[1]} time`);
-    if (song.tuning) facts.push(`${song.tuning} tuning`);
-    if (song.capo) facts.push(`capo on fret ${song.capo}`);
-    facts.push(`${model.masterBars.length} bars`);
-    const parts = partsPhrase(model);
-    out.push(
-      `<p><strong>${e(song.title)}</strong> by ${e(song.artist)}${song.album ? ` (from <em>${e(song.album)}</em>${song.year ? `, ${e(song.year)}` : ''})` : ''}` +
-        ` as an interactive tab${parts ? ` for ${e(parts)}` : ''}: ${e(facts.join(', '))}. Press play to hear every part together, ` +
-        'mute or solo a track in the mixer, slow the tempo down to practise and loop a passage until it sticks.</p>'
-    );
-    out.push('<h3>Parts</h3><ul class="about-parts">');
-    model.tracks.forEach((track, i) => {
-      const info = instrumentOf(track);
-      out.push(`<li style="--kind:${info.color}"><span class="about-dot"></span><b>${e(track.name || `Track ${i + 1}`)}</b> <span>${e(describeTrack(track, info))}</span></li>`);
-    });
-    out.push('</ul>');
-  } else {
-    out.push(
-      `<p><strong>${e(song.title)}</strong> by ${e(song.artist)}: the guitar rig and tone settings are listed above. ` +
-        'No tab has been added for this song yet. If you have a Guitar Pro file of it, upload it and the song becomes playable.</p>'
-    );
-  }
-
-  const rig = song.rig || {};
-  const amp = rig.amp && rig.amp.model;
-  if (amp || (rig.pedals && rig.pedals.length)) {
-    const knobs = Object.entries((rig.amp && rig.amp.settings) || {}).map(([k, v]) => `${k} ${v}`).join(', ');
-    const pedals = (rig.pedals || []).map((p) => p.model).filter(Boolean);
-    out.push(
-      `<h3>Tone</h3><p>${rig.guitar ? `${e(rig.guitar)} into ` : ''}${amp ? `${e(amp)}${knobs ? ` (${e(knobs)})` : ''}` : 'the amp'}` +
-        `${rig.cab ? `, ${e(rig.cab)}` : ''}${pedals.length ? `, with ${e(pedals.join(', '))}` : ''}.${rig.notes ? ` ${e(rig.notes)}` : ''}</p>`
-    );
-  }
-
-  out.push(`<p class="about-links"><a class="btn-ghost" href="${e(artistPath(song.artist))}">More by ${e(song.artist)}</a><a class="btn-ghost" href="/how-to-read-tabs">How to read tabs</a></p>`);
-
-  if (model) {
-    const track = model.tracks[trackIndex] || model.tracks[0];
-    const text = textTab(model, model.tracks.indexOf(track));
-    if (text) {
-      out.push(
-        `<details class="text-tab"><summary>Text version: ${e(track.name || 'tab')} (${e(describeTrack(track))})</summary>` +
-          `<pre>${e(text)}</pre></details>`
-      );
-    }
-  }
-  return out.join('\n');
+export function songRowHtml(song) {
+  const icons = (song.kinds || []).map((kind) => `<svg role="img" aria-label="${e(kindInfo(kind).label)}"><use href="#i-${e(kind)}"/></svg>`).join('');
+  return `<li data-find="${e(searchable(`${song.title} ${song.artist}`))}"><a class="song-row" href="${e(songPath(song))}"><b>${e(song.title)}</b><span class="song-parts">${icons}</span><span class="song-length">${song.seconds ? clock(song.seconds) : ''}</span></a></li>`;
 }
 
-/** Instrument kinds of a model's parts, in order of first appearance. */
-export function partKinds(model) {
-  const kinds = [];
-  for (const track of (model && model.tracks) || []) {
-    const { kind } = instrumentOf(track);
-    if (!kinds.includes(kind)) kinds.push(kind);
-  }
-  return kinds;
-}
-
-/**
- * Tile for a song in the home page grid. A playable song shows one lit LED
- * per kind of part (guitar, bass, drums…) in that instrument's colour.
- */
-export function songCardHtml(song, { kinds = song.kinds || [] } = {}) {
-  const e = escapeHtml;
-  const playable = hasPlayableScore(song);
-  const leds = kinds
-    .map((kind) => kindInfo(kind))
-    .filter(Boolean)
-    .map((info) => `<i class="led" style="--kind:${info.color}" title="${e(info.label)}"></i>`)
-    .join('');
-  return `<a class="song-card${playable ? ' playable' : ''}" href="${e(songPath(song))}" data-song-id="${e(song.id)}">
-  <span class="song-card-title">${e(song.title)}</span>
-  <span class="song-card-artist">${e(song.artist)}</span>
-  <span class="song-card-foot">${playable ? `<span class="leds">${leds}</span>` : '<span class="song-card-rig">Rig only</span>'}${song.bpm ? `<span class="song-card-bpm">${e(song.bpm)} BPM</span>` : ''}</span>
-</a>`;
+/** The block under the sheet. `show` picks the part written out as text. */
+export function aboutHtml(song, model, show = 0) {
+  if (!model) return `<h2>About this tab</h2><div><p>${e(song.title)} by ${e(song.artist)}.</p></div>`;
+  const [num, den] = model.masterBars[0].timeSignature;
+  const track = model.tracks[show] || model.tracks[0];
+  const text = textTab(model, model.tracks.indexOf(track));
+  const album = song.album ? ` from <em>${e(song.album)}</em>${song.year ? ` (${e(song.year)})` : ''}` : '';
+  return [
+    '<h2>About this tab</h2><div>',
+    `<p>${e(song.title)} by ${e(song.artist)}${album}, written out for ${e(partsPhrase(model))}. ${model.masterBars.length} bars in ${num}/${den}, ${Math.round(model.tempo)} beats per minute${song.tuning ? `, ${e(lowerFirst(song.tuning))}` : ''}.</p>`,
+    `<ul class="about-parts">${model.tracks.map((t, i) => `<li><svg aria-hidden="true"><use href="#i-${instrumentOf(t).kind}"/></svg><b>${e(t.name || `Part ${i + 1}`)}</b> <span>${e(describeTrack(t))}</span></li>`).join('')}</ul>`,
+    text ? `<details class="text-tab"><summary>${e(track.name || 'This part')} as plain text</summary><pre>${e(text)}</pre></details>` : '',
+    `<p class="about-links"><a href="${e(artistPath(song.artist))}">More by ${e(song.artist)}</a> <a href="/how-to-read-tabs">How to read tabs</a></p></div>`,
+  ].join('\n');
 }

@@ -1,85 +1,69 @@
 /**
- * Player: ties the model, the renderer, the scheduler and the synth together.
+ * The player: keeps the sheet and the sound engine on the same moment of the
+ * song and holds everything the listener can set.
  *
- *   load(song)          builds the timeline and events, renders the tab
- *   play/pause/stop     transport; play() must run inside a user gesture
- *   seek / measures     click a note to play from it, ←/→ by measure
- *   speed 25–150 %      applied on the fly, pitch unchanged
- *   selection + loop    measures A–B, repeated seamlessly
- *   metronome, count-in clicks from the same scheduler as the notes
+ *   load(song)            lays the sheet out and hands the music to the engine
+ *   play / pause / stop   play() must run inside a tap, click or key press
+ *   seek, stepBar         move; the music goes on if it was playing
+ *   speed, shift          25–200 %, ±12 semitones, while playing
+ *   setLoop({ from, to }) repeats bars without a gap
+ *   mute, solo, volume    per track
  *
- * UI code listens with on('state' | 'position' | 'selection' | 'options').
- * The cursor follows the audio clock (minus output latency), so what is
- * highlighted is what is heard.
+ * Listen with on('state' | 'position' | 'options' | 'loop' | 'tracks' |
+ * 'count' | 'ended' | 'error' | 'song').
  */
 
-import { buildTimeline } from './model.js';
-import { buildNoteEvents, buildClickEvents, locate, timeOfMasterBar, loopSpan } from './playback.js';
-import { Scheduler, createTicker } from './scheduler.js';
-import { instrumentOf } from './instruments.js';
+import { buildTape, buildTimeline, fileGain, locate, loopSpan, pulse, timeOfMasterBar } from './tape.js';
+import { defaultTrack, soundOf, toneOf } from './instruments.js';
+import { packsFor } from './sound/engine.js';
 
 export const MIN_SPEED = 0.25;
-export const MAX_SPEED = 1.5;
-
-/** The part shown when a song opens: the first guitar, else the first part with notes. */
-export function defaultTrack(song, indexes = song.tracks.map((_, i) => i)) {
-  const hasNotes = (i) => song.tracks[i].measures.some((m) => m.voices.some((v) => v.some((b) => b.notes.length)));
-  const guitars = indexes.filter((i) => ['electric', 'acoustic'].includes(instrumentOf(song.tracks[i]).kind));
-  return guitars.find(hasNotes) ?? guitars[0] ?? indexes.find(hasNotes) ?? indexes[0] ?? 0;
-}
+export const MAX_SPEED = 2;
+export const MAX_SHIFT = 12;
 
 export class Player {
   /**
-   * @param {object} deps
-   * @param {import('./renderer.js').TabRenderer} deps.renderer
-   * @param {import('./audio.js').BandAudio} deps.audio
+   * @param {{ sheet: import('./sheet/sheet.js').Sheet, engine: import('./sound/engine.js').SoundEngine, follow?: boolean }} parts
+   *   follow: scroll the page with the music (default) or leave it alone
    */
-  constructor({ renderer, audio }) {
-    this.renderer = renderer;
-    this.audio = audio;
+  constructor({ sheet, engine, follow = true }) {
+    this.sheet = sheet;
+    this.engine = engine;
+    this.follow = follow;
     this.song = null;
     this.timeline = null;
     this.trackIndex = 0;
-    this.audibleTracks = [];
-    this.muted = new Set();
-    this.soloed = new Set();
     this.state = 'empty'; // empty | ready | loading | playing | paused
-    this.position = 0; // song seconds (at 100 % speed)
+    this.position = 0; // song seconds at 100 % speed
     this.speed = 1;
+    this.shift = 0;
     this.metronome = false;
     this.countIn = false;
-    this.loopEnabled = false;
-    this.selection = null; // { from, to } master bar indices
-    this.autoScroll = true;
+    this.loop = null; // { from, to } bars as written, inclusive
+    this.muted = new Set();
+    this.soloed = new Set();
+    this.volumes = new Map();
+    this.tones = new Map();
     this._listeners = new Map();
-    this._lastMeasure = -1;
-    this._userScrollUntil = 0;
-    this._wakeLock = null;
-
-    this.scheduler = new Scheduler({
-      clock: () => this.audio.currentTime,
-      onEvent: (event, when, speed) => {
-        if (event.type === 'click') this.audio.click(when, event.accent);
-        else this.audio.play(event, when, speed);
-      },
-      onLoop: () => this.audio && this._emit('loop'),
-    });
-    this.ticker = createTicker(() => this.scheduler.pump());
+    this._ticket = 0;
+    this._followFrom = 0;
+    this._line = -1;
     this._frame = this._frame.bind(this);
 
-    const markUserScroll = () => {
-      this._userScrollUntil = performance.now() + 2500;
-    };
-    for (const type of ['wheel', 'touchmove']) renderer.viewport.addEventListener(type, markUserScroll, { passive: true });
-
+    engine.on('count', (message) => this._emit('count', message));
+    engine.on('ended', () => this._ended());
+    engine.on('error', (error) => {
+      this.pause();
+      this._emit('error', error);
+    });
+    // Another app took the sound (a call, an alarm): show it as paused.
+    engine.on('device', (state) => {
+      if (state === 'interrupted' && this.state === 'playing') this.pause();
+    });
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && this.state === 'playing') this._requestWakeLock();
+      if (document.visibilityState === 'visible' && this.state === 'playing') this._stayAwake();
     });
   }
-
-  /* ---------------------------------------------------------------- *
-   * Events
-   * ---------------------------------------------------------------- */
 
   on(name, handler) {
     if (!this._listeners.has(name)) this._listeners.set(name, new Set());
@@ -88,8 +72,7 @@ export class Player {
   }
 
   _emit(name, payload) {
-    const set = this._listeners.get(name);
-    if (set) for (const handler of set) handler(payload);
+    for (const handler of this._listeners.get(name) || []) handler(payload);
   }
 
   _setState(state) {
@@ -99,44 +82,76 @@ export class Player {
   }
 
   /* ---------------------------------------------------------------- *
-   * Loading
+   * The song
    * ---------------------------------------------------------------- */
 
   /**
-   * @param {object} song finished song
-   * @param {object} [options]
-   * @param {number[]} [options.tracks] indexes of tracks to play (default: all)
-   * @param {number} [options.show] track shown first (default: the first guitar)
-   * @param {Object<number,string>} [options.tones] amp tone per electric guitar track
+   * @param {object} song finished song (see model.js)
+   * @param {{ show?: number, tones?: Object<number, string> }} [options]
+   *   show: the part on the sheet first; tones: amp sound per electric guitar
    */
-  load(song, { tracks, show, tones } = {}) {
-    this.stop({ silent: true });
+  load(song, { show, tones = {} } = {}) {
+    this._halt();
     this.song = song;
-    this.timeline = buildTimeline(song);
-    this.audibleTracks = tracks && tracks.length ? tracks : song.tracks.map((_, i) => i);
-    this.audio.prepare(song, { tones });
-    this.trackIndex = show ?? defaultTrack(song, this.audibleTracks);
+    this.trackIndex = show ?? defaultTrack(song);
     this.muted.clear();
     this.soloed.clear();
-    this.selection = null;
-    this.loopEnabled = false;
+    this.volumes.clear();
+    this.tones = new Map(Object.entries(tones).map(([index, tone]) => [Number(index), tone]));
+    this.loop = null;
     this.position = 0;
-    this._lastMeasure = -1;
-    this._rebuildEvents();
-    this.renderer.setSong(song, this.trackIndex);
-    this.renderer.viewport.scrollTop = 0;
-    this._applyTrackGains();
+    this.speed = 1;
+    this.shift = 0;
+    this._line = -1;
+    this.sheet.setSong(song, this.trackIndex);
+    this._compose();
     this._setState('ready');
-    this._showPosition(0);
-    this._emit('selection', this.selection);
+    this._show(0);
+    this._emit('song', song);
+    this._emit('loop', null);
     this._emit('options', this.options);
   }
 
+  /**
+   * The open song was edited: same place, same mix. The engine gets the new
+   * music when it is played next, so notes tried out by hand ring on.
+   */
+  update() {
+    if (!this.song) return;
+    if (this.playing) this.pause();
+    this.timeline = buildTimeline(this.song);
+    this._stale = true;
+    if (this._sounds !== this._listSounds()) this._compose();
+    this.sheet.relayout();
+    this.position = Math.min(this.position, this.duration);
+    if (this.loop) this.setLoop(this.loop);
+    this._emit('song', this.song);
+    this._show(this.position);
+  }
+
+  _listSounds() {
+    return this.song.tracks.map((track, i) => soundOf(track) + this.trackTone(i)).join();
+  }
+
+  _compose() {
+    this._stale = false;
+    this._sounds = this._listSounds();
+    this.timeline = buildTimeline(this.song);
+    const tape = buildTape(this.song, this.timeline, { tones: Object.fromEntries(this.tones) });
+    this.packs = packsFor(tape.tracks.map((t) => t.sound));
+    this.engine.setSong(tape);
+    this.engine.setSpeed(this.speed);
+    this.engine.setShift(this.shift);
+    this._mix();
+    this.engine.load(this.packs).catch(() => {}); // play() reports it if it matters
+  }
+
   unload() {
-    this.stop({ silent: true });
+    this._halt();
     this.song = null;
     this.timeline = null;
-    this.renderer.setSong(null);
+    this.loop = null;
+    this.sheet.setSong(null);
     this._setState('empty');
   }
 
@@ -145,89 +160,65 @@ export class Player {
   }
 
   get options() {
-    return {
-      speed: this.speed,
-      metronome: this.metronome,
-      countIn: this.countIn,
-      loop: this.loopEnabled,
-      zoom: this.renderer.zoom,
-      tone: this.song ? this.audio.trackTone(this.trackIndex) : 'clean',
-    };
-  }
-
-  _rebuildEvents() {
-    if (!this.song) return;
-    const notes = buildNoteEvents(this.song, this.timeline, this.audibleTracks);
-    const events = this.metronome ? notes.concat(buildClickEvents(this.song, this.timeline)) : notes;
-    events.sort((a, b) => a.time - b.time);
-    this.scheduler.setEvents(events, this.timeline.duration);
-    this.noteEventCount = notes.length;
+    return { speed: this.speed, shift: this.shift, metronome: this.metronome, countIn: this.countIn, zoom: this.sheet.zoom };
   }
 
   /* ---------------------------------------------------------------- *
-   * Tracks (mixer)
+   * Tracks
    * ---------------------------------------------------------------- */
 
+  /** Puts another part on the sheet. The sound does not change. */
   showTrack(index) {
-    if (!this.song || !this.song.tracks[index]) return;
+    if (!this.song || !this.song.tracks[index] || index === this.trackIndex) return;
     this.trackIndex = index;
-    this.renderer.setTrack(index);
-    this._showPosition(this.currentTime);
+    this.sheet.setTrack(index);
+    this._show(this.currentTime);
     this._emit('tracks');
   }
 
   setMuted(index, muted) {
-    if (muted) this.muted.add(index);
-    else this.muted.delete(index);
-    this._applyTrackGains();
+    this.muted[muted ? 'add' : 'delete'](index);
+    this._mix();
     this._emit('tracks');
   }
 
   setSolo(index, solo) {
-    if (solo) this.soloed.add(index);
-    else this.soloed.delete(index);
-    this._applyTrackGains();
+    this.soloed[solo ? 'add' : 'delete'](index);
+    this._mix();
     this._emit('tracks');
   }
 
-  _applyTrackGains() {
-    for (const index of this.audibleTracks) this.audio.setTrackGain(index, this.isAudible(index) ? 1 : 0);
+  /** Whether a track is heard with the current mute and solo buttons. */
+  isAudible(index) {
+    return this.soloed.size ? this.soloed.has(index) : !this.muted.has(index);
   }
 
-  /** Amp tone of one electric guitar part. */
-  setTrackTone(index, tone) {
-    this.audio.setTrackTone(index, tone);
-    this._emit('tracks');
-    this._emit('options', this.options);
-  }
-
-  /** Amp tone of the shown part (or of every electric part if a non-guitar is shown). */
-  setTone(tone) {
-    if (!this.song) return;
-    const electric = this.audibleTracks.filter((i) => instrumentOf(this.song.tracks[i]).sound === 'electric');
-    const targets = electric.includes(this.trackIndex) ? [this.trackIndex] : electric;
-    for (const index of targets) this.audio.setTrackTone(index, tone);
-    this._emit('tracks');
-    this._emit('options', this.options);
-  }
-
-  /** Track fader, 0..1.5 (1 = the file's own mix). */
-  setTrackVolume(index, volume) {
-    this.audio.setTrackVolume(index, volume);
+  /** Track fader: 1 is the level written in the file, 0..1.5. */
+  setTrackVolume(index, value) {
+    this.volumes.set(index, value);
+    this._mix();
     this._emit('tracks');
   }
 
   trackVolume(index) {
-    return this.audio.trackVolume(index);
+    return this.volumes.get(index) ?? 1;
+  }
+
+  /** Amp sound of an electric guitar: clean, crunch or drive. */
+  setTrackTone(index, tone) {
+    this.tones.set(index, tone);
+    this.engine.setTrack(index, { tone });
+    this._emit('tracks');
   }
 
   trackTone(index) {
-    return this.audio.trackTone(index);
+    return this.tones.get(index) ?? toneOf(this.song.tracks[index]);
   }
 
-  /** Whether a track is heard with the current mute / solo settings. */
-  isAudible(index) {
-    return this.soloed.size ? this.soloed.has(index) : !this.muted.has(index);
+  _mix() {
+    this.song.tracks.forEach((track, index) => {
+      this.engine.setTrack(index, { gain: fileGain(track) * this.trackVolume(index), on: this.isAudible(index) });
+    });
   }
 
   /* ---------------------------------------------------------------- *
@@ -238,163 +229,178 @@ export class Player {
     return this.state === 'playing';
   }
 
-  /** Current song time: live while playing, else the stored position. */
+  /** Song time: what is heard now while playing, else where play starts. */
   get currentTime() {
     if (this.state !== 'playing') return this.position;
-    const t = this.scheduler.songTimeAt(this.audio.currentTime - this.audio.outputLatency);
-    return Math.max(0, Math.min(this.duration, t));
+    const heard = this.engine.position;
+    return heard === null ? this.position : Math.max(0, Math.min(this.duration, heard));
   }
 
-  /** Starts playback. Call from a click/tap/key handler (iOS needs it). */
   async play() {
     if (!this.song || this.state === 'playing' || this.state === 'loading') return;
-    this.audio.unlock();
-    if (!this.audio.ready) {
-      this._setState('loading');
-      try {
-        await this.audio.load();
-      } catch (error) {
-        this._setState('paused');
-        this._emit('error', error);
-        return;
-      }
+    const ticket = ++this._ticket;
+    const opened = this.engine.open(); // synchronously, inside the gesture
+    if (this._stale) this._compose();
+    // Say "loading" only when it takes long enough to notice.
+    const before = this.state;
+    const slow = setTimeout(() => ticket === this._ticket && this._setState('loading'), 120);
+    try {
+      await opened;
+      await this.engine.supply(this.packs);
+      await this.engine.context.resume();
+    } catch (error) {
+      clearTimeout(slow);
+      if (ticket !== this._ticket) return;
+      this._setState(before);
+      this._emit('error', error);
+      return;
     }
-    if (!this.song) return;
-    await this.audio.context.resume().catch(() => {});
+    clearTimeout(slow);
+    if (ticket !== this._ticket || !this.song) return;
 
-    let start = this.position >= this.duration - 0.01 ? 0 : this.position;
-    if (this.loopEnabled && this.selection) {
-      const span = this._loopSpan();
-      if (start < span.start - 1e-6 || start >= span.end - 1e-6) start = span.start;
-    }
-
-    let delay = 0.06;
-    if (this.countIn) delay += this._scheduleCountIn(start, this.audio.currentTime + 0.06);
-
-    this.scheduler.setLoop(this.loopEnabled && this.selection ? this._loopSpan() : null);
-    this.scheduler.start(start, { speed: this.speed, delay });
-    this.ticker.start();
+    let start = this.position >= this.duration - 0.02 ? 0 : this.position;
+    const span = this._span();
+    if (span && (start < span.start - 1e-3 || start >= span.end - 1e-3)) start = span.start;
+    this.position = start;
+    this.engine.setLoop(span);
+    this.engine.play(start, this.countIn ? this._countIn(start) : null);
     this._setState('playing');
-    this._requestWakeLock();
+    this._followFrom = 0;
+    this._line = -1;
+    this._stayAwake();
     cancelAnimationFrame(this._raf);
     this._raf = requestAnimationFrame(this._frame);
   }
 
-  /** One bar of clicks before the music; returns its length in seconds. */
-  _scheduleCountIn(songTime, at) {
-    const loc = locate(this.song, this.timeline, this.trackIndex, songTime);
-    const mb = this.song.masterBars[loc ? loc.masterIndex : 0];
-    const [num, den] = mb.timeSignature;
-    const bar = this.timeline.bars[loc ? loc.barIndex : 0];
-    const beatSeconds = (bar.duration / num) / this.speed;
-    const beats = den === 8 && num % 3 === 0 && num > 3 ? num / 3 : num;
-    const step = (bar.duration / beats) / this.speed;
-    for (let i = 0; i < beats; i++) this.audio.click(at + i * step, i === 0);
-    return beats * step || beatSeconds * num;
+  /** One bar of clicks at the tempo of the bar the music starts in. */
+  _countIn(at) {
+    const place = locate(this.song, this.timeline, this.trackIndex, at);
+    const bar = this.timeline.bars[place.barIndex];
+    const [beats, ticks] = pulse(this.song.masterBars[place.masterIndex].timeSignature);
+    return { beats, seconds: (bar.duration * ticks) / bar.ticks / this.speed };
   }
 
   pause() {
+    if (this.state === 'loading') {
+      this._ticket++;
+      this._setState(this.position > 0 ? 'paused' : 'ready');
+      return;
+    }
     if (this.state !== 'playing') return;
     this.position = this.currentTime;
     this._halt();
     this._setState('paused');
-    this._showPosition(this.position);
+    this._show(this.position);
   }
 
   toggle() {
-    if (this.state === 'playing') this.pause();
+    if (this.state === 'playing' || this.state === 'loading') this.pause();
     else this.play();
   }
 
-  /** Stops and rewinds to the loop start (if looping) or the beginning. */
-  stop({ silent = false } = {}) {
+  /** Stops and goes back to the start of the loop or of the song. */
+  stop() {
+    if (!this.song) return;
     this._halt();
-    this.position = this.loopEnabled && this.selection && this.timeline ? this._loopSpan().start : 0;
-    if (!silent && this.song) {
-      this._setState('ready');
-      this._showPosition(this.position);
-      this.renderer.scrollToMeasure(this._measureAt(this.position), { force: true });
-    }
+    const span = this._span();
+    this.position = span ? span.start : 0;
+    this._setState('ready');
+    this._show(this.position);
+    if (this.follow) this.sheet.scrollToBar(this.barAt(this.position), { force: true });
   }
 
   _halt() {
-    this.scheduler.stop();
-    this.ticker.stop();
-    this.audio.silence();
+    this._ticket++;
+    if (this.state === 'playing') this.engine.stop();
     cancelAnimationFrame(this._raf);
-    this._releaseWakeLock();
+    this._rest();
   }
 
-  /** Jumps to a song time; keeps playing if playing. */
+  /** The last note was played; it rings out while the cursor goes home. */
+  _ended() {
+    if (this.state !== 'playing') return;
+    cancelAnimationFrame(this._raf);
+    this._rest();
+    this.position = 0;
+    this._setState('ready');
+    this._show(0);
+    this._emit('ended');
+  }
+
+  /** Jumps to a song time. Outside the loop, the loop is given up. */
   seek(time) {
     if (!this.song) return;
-    const t = Math.max(0, Math.min(this.duration - 1e-3, time));
-    if (this.state === 'playing') {
-      this.audio.silence();
-      if (this.loopEnabled && this.selection) {
-        const span = this._loopSpan();
-        if (t < span.start || t >= span.end) {
-          this.loopEnabled = false;
-          this.scheduler.setLoop(null);
-          this._emit('options', this.options);
-        }
-      }
-      this.scheduler.start(t, { speed: this.speed, delay: 0.04 });
-    } else {
-      this.position = t;
-      if (this.state === 'ready' && t > 0) this._setState('paused');
-    }
-    this._showPosition(t);
-    this.renderer.scrollToMeasure(this._measureAt(t));
+    const at = Math.max(0, Math.min(this.duration - 1e-3, time));
+    const span = this._span();
+    if (span && (at < span.start - 1e-3 || at >= span.end)) this.setLoop(null);
+    this.position = at;
+    if (this.state === 'playing') this.engine.seek(at);
+    else if (this.state === 'ready' && at > 0) this._setState('paused');
+    this._followFrom = 0;
+    this._show(at);
+    if (this.follow) this.sheet.scrollToBar(this.barAt(at));
   }
 
-  /** Plays from a beat (a click on a note). */
-  playFrom(masterIndex, beatIndex = 0) {
-    const time = this._timeOfBeat(masterIndex, beatIndex);
-    if (this.state === 'playing') this.seek(time);
-    else {
-      this.position = time;
-      this._showPosition(time);
-      this.play();
-    }
+  /** Jumps to a place on the sheet: `tick` ticks into bar `mi`. */
+  seekTo(mi, tick = 0) {
+    if (this.song) this.seek(this._timeAt(mi, tick));
   }
 
-  seekToBeat(masterIndex, beatIndex = 0) {
-    this.seek(this._timeOfBeat(masterIndex, beatIndex));
+  /** Moves the cursor of a silent player, without scrolling. */
+  placeAt(mi, tick = 0) {
+    if (!this.song || this.playing) return;
+    this.position = this._timeAt(mi, tick);
+    this._show(this.position);
   }
 
-  _timeOfBeat(masterIndex, beatIndex) {
-    const barTime = timeOfMasterBar(this.timeline, masterIndex, this.currentTime - 0.5);
-    const bar = this.timeline.bars.find((b) => Math.abs(b.time - barTime) < 1e-6) || this.timeline.bars[0];
-    const voice = this.song.tracks[this.trackIndex].measures[masterIndex].voices[0] || [];
-    const beat = voice[beatIndex];
-    if (!beat || !bar.ticks) return barTime;
-    return barTime + (bar.duration * beat.start) / bar.ticks;
+  /** Song time of a place on the sheet, in the pass nearest to now. */
+  _timeAt(mi, tick) {
+    const start = timeOfMasterBar(this.timeline, mi, this.currentTime - 0.5);
+    const bar = this.timeline.bars.find((b) => Math.abs(b.time - start) < 1e-6) || this.timeline.bars[0];
+    return start + (bar.ticks ? (bar.duration * tick) / bar.ticks : 0);
   }
 
-  /** Moves by whole measures (←/→, swipes). */
-  stepMeasure(delta) {
+  /** Moves by whole bars in playing order. */
+  stepBar(delta) {
     if (!this.timeline) return;
-    const loc = locate(this.song, this.timeline, this.trackIndex, this.currentTime + 1e-4);
-    const bars = this.timeline.bars;
-    let index = loc ? loc.barIndex : 0;
+    const now = this.currentTime;
+    const { bars } = this.timeline;
+    const { barIndex } = locate(this.song, this.timeline, this.trackIndex, now + 1e-3);
     // Going back from the middle of a bar lands on its start first.
-    if (delta < 0 && loc && this.currentTime - bars[index].time > 0.35 * bars[index].duration) delta += 1;
-    index = Math.max(0, Math.min(bars.length - 1, index + delta));
-    this.seek(bars[index].time);
+    const inside = delta < 0 && now - bars[barIndex].time > 0.35 * bars[barIndex].duration;
+    this.seek(bars[Math.max(0, Math.min(bars.length - 1, barIndex + delta + (inside ? 1 : 0)))].time);
   }
+
+  /** Bar as written that is playing at a song time. */
+  barAt(time = this.currentTime) {
+    const place = this.timeline && locate(this.song, this.timeline, this.trackIndex, time);
+    return place ? place.masterIndex : 0;
+  }
+
+  /* ---------------------------------------------------------------- *
+   * Settings
+   * ---------------------------------------------------------------- */
 
   setSpeed(speed) {
-    const s = Math.round(Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed)) * 100) / 100;
-    this.speed = s;
-    if (this.state === 'playing') this.scheduler.setSpeed(s);
+    const next = Math.round(Math.min(MAX_SPEED, Math.max(MIN_SPEED, speed)) * 100) / 100;
+    if (next !== this.speed) {
+      this.speed = next;
+      this.engine.setSpeed(next);
+      this._emit('options', this.options);
+    }
+    return next;
+  }
+
+  /** Transposes everything but the drums by semitones. */
+  setShift(semitones) {
+    this.shift = Math.round(Math.min(MAX_SHIFT, Math.max(-MAX_SHIFT, semitones)));
+    this.engine.setShift(this.shift);
     this._emit('options', this.options);
-    return s;
   }
 
   setMetronome(on) {
     this.metronome = Boolean(on);
-    this._rebuildEvents();
+    this.engine.setMetronome(this.metronome);
     this._emit('options', this.options);
   }
 
@@ -404,289 +410,102 @@ export class Player {
   }
 
   setZoom(zoom) {
-    const z = this.renderer.setZoom(zoom);
-    this._showPosition(this.currentTime);
+    this.sheet.setZoom(zoom);
     this._emit('options', this.options);
-    return z;
   }
 
   /* ---------------------------------------------------------------- *
-   * Selection and loop
+   * Loop
    * ---------------------------------------------------------------- */
 
-  /** Selects master bars a..b (any order) and turns the loop on. */
-  select(a, b = a) {
+  /** Repeats bars a..b (in any order); null ends the loop. */
+  setLoop(range) {
     if (!this.song) return;
     const last = this.song.masterBars.length - 1;
-    const from = Math.max(0, Math.min(a, b, last));
-    const to = Math.min(last, Math.max(a, b));
-    this.selection = { from, to };
-    this.renderer.setSelection(this.selection);
-    this.setLoop(true);
-    this._emit('selection', this.selection);
-  }
-
-  /** Extends the selection (or starts one at the current bar) to `mi`. */
-  extendSelection(mi) {
-    const anchor = this.selection ? this.selection.from : this._measureAt(this.currentTime);
-    this.select(anchor, mi);
-  }
-
-  clearSelection() {
-    this.selection = null;
-    this.renderer.setSelection(null);
-    this.setLoop(false);
-    this._emit('selection', null);
-  }
-
-  /** Loop on/off. Turning it on with nothing selected loops the current bar. */
-  setLoop(on) {
-    this.loopEnabled = Boolean(on);
-    if (this.loopEnabled && !this.selection && this.song) {
-      const mi = this._measureAt(this.currentTime);
-      this.selection = { from: mi, to: mi };
-      this.renderer.setSelection(this.selection);
-      this._emit('selection', this.selection);
-    }
+    const clamp = (mi) => Math.max(0, Math.min(last, mi));
+    this.loop = range ? { from: clamp(Math.min(range.from, range.to)), to: clamp(Math.max(range.from, range.to)) } : null;
+    this.sheet.setSelection(this.loop);
+    const span = this._span();
     if (this.state === 'playing') {
-      this.scheduler.setLoop(this.loopEnabled && this.selection ? this._loopSpan() : null);
+      const now = this.currentTime;
+      this.engine.setLoop(span);
+      if (span && (now < span.start - 1e-3 || now >= span.end)) {
+        this.position = span.start;
+        this.engine.seek(span.start);
+      }
+    } else if (span && (this.position < span.start - 1e-3 || this.position >= span.end - 1e-3)) {
+      this.position = span.start;
+      if (this.state === 'ready' && span.start > 0) this._setState('paused');
+      this._show(this.position);
     }
-    this._emit('options', this.options);
+    this._emit('loop', this.loop);
   }
 
   toggleLoop() {
-    this.setLoop(!this.loopEnabled);
+    const mi = this.barAt();
+    this.setLoop(this.loop ? null : { from: mi, to: mi });
   }
 
-  _loopSpan() {
-    return loopSpan(this.timeline, this.selection.from, this.selection.to, this.currentTime);
+  /** Loop in song seconds, or null. */
+  _span() {
+    return this.loop && this.timeline ? loopSpan(this.timeline, this.loop.from, this.loop.to, this.currentTime) : null;
+  }
+
+  get loopTimes() {
+    return this._span();
   }
 
   /* ---------------------------------------------------------------- *
-   * Cursor
+   * Following the music
    * ---------------------------------------------------------------- */
 
-  _measureAt(time) {
-    const loc = this.timeline && locate(this.song, this.timeline, this.trackIndex, time);
-    return loc ? loc.masterIndex : 0;
+  /** The reader scrolls by hand: leave the page alone for a while. */
+  letRead(ms = 3500) {
+    this.sheet.stopScroll();
+    this._followFrom = performance.now() + ms;
   }
 
   _frame() {
     if (this.state !== 'playing') return;
-    if (this.scheduler.finished) {
-      this.stop();
-      this._emit('ended');
-      return;
-    }
-    this._showPosition(this.currentTime, true);
+    this._show(this.currentTime, true);
     this._raf = requestAnimationFrame(this._frame);
   }
 
-  _showPosition(time, follow = false) {
+  _show(time, follow = false) {
     if (!this.timeline) return;
-    const loc = locate(this.song, this.timeline, this.trackIndex, time);
-    if (!loc) return;
-    this.renderer.setCursor(loc.masterIndex, loc.beatIndex, loc.fraction);
-    if (follow && this.autoScroll && loc.masterIndex !== this._lastMeasure && performance.now() > this._userScrollUntil) {
-      this.renderer.scrollToMeasure(loc.masterIndex);
+    const place = locate(this.song, this.timeline, this.trackIndex, time);
+    if (!place) return;
+    this.sheet.setCursor(place.masterIndex, place.local);
+    if (follow && this.follow && performance.now() > this._followFrom) {
+      const bar = this.sheet.page && this.sheet.page.bars[place.masterIndex];
+      if (bar && bar.system !== this._line) {
+        this._line = bar.system;
+        this.sheet.scrollToBar(place.masterIndex);
+      }
     }
-    this._lastMeasure = loc.masterIndex;
-    this._emit('position', { time, duration: this.duration, ...loc });
+    this._emit('position', { time, duration: this.duration, ...place });
   }
 
   /* ---------------------------------------------------------------- *
-   * Screen wake lock (keep the phone awake while playing)
+   * Keep the screen on while playing
    * ---------------------------------------------------------------- */
 
-  async _requestWakeLock() {
+  async _stayAwake() {
+    if (!('wakeLock' in navigator) || this._lock) return;
     try {
-      if (!('wakeLock' in navigator) || this._wakeLock) return;
-      this._wakeLock = await navigator.wakeLock.request('screen');
-      this._wakeLock.addEventListener('release', () => {
-        this._wakeLock = null;
+      this._lock = await navigator.wakeLock.request('screen');
+      this._lock.addEventListener('release', () => {
+        this._lock = null;
       });
+      if (this.state !== 'playing') this._rest();
     } catch {
-      this._wakeLock = null;
+      this._lock = null; // refused, for example on low battery
     }
   }
 
-  _releaseWakeLock() {
-    if (this._wakeLock) this._wakeLock.release().catch(() => {});
-    this._wakeLock = null;
-  }
-
-  get wakeLockActive() {
-    return Boolean(this._wakeLock);
-  }
-
-  /* ---------------------------------------------------------------- *
-   * Input: keyboard, taps, gestures
-   * ---------------------------------------------------------------- */
-
-  /**
-   * Space play/pause · L loop · ←/→ measure · ↑/↓ speed · Home start ·
-   * M metronome · +/- zoom · Esc clear selection.
-   */
-  bindKeys(target = document, { enabled = () => true } = {}) {
-    target.addEventListener('keydown', (event) => {
-      if (!this.song || !enabled()) return;
-      const el = event.target;
-      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) {
-        if (!(el.type === 'range' && event.key === ' ')) return;
-      }
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      let handled = true;
-      switch (event.key) {
-        case ' ':
-          this.toggle();
-          break;
-        case 'l':
-        case 'L':
-          this.toggleLoop();
-          break;
-        case 'ArrowRight':
-          if (event.shiftKey) this.extendSelection(Math.min(this.song.masterBars.length - 1, (this.selection ? this.selection.to : this._measureAt(this.currentTime)) + 1));
-          else this.stepMeasure(1);
-          break;
-        case 'ArrowLeft':
-          if (event.shiftKey && this.selection) this.select(this.selection.from, Math.max(this.selection.from, this.selection.to - 1));
-          else this.stepMeasure(-1);
-          break;
-        case 'ArrowUp':
-          this.setSpeed(this.speed + 0.05);
-          break;
-        case 'ArrowDown':
-          this.setSpeed(this.speed - 0.05);
-          break;
-        case 'Home':
-          this.seek(0);
-          break;
-        case 'm':
-        case 'M':
-          this.setMetronome(!this.metronome);
-          break;
-        case '+':
-        case '=':
-          this.setZoom(this.renderer.zoom + 0.1);
-          break;
-        case '-':
-        case '_':
-          this.setZoom(this.renderer.zoom - 0.1);
-          break;
-        case 'Escape':
-          if (this.selection) this.clearSelection();
-          else handled = false;
-          break;
-        default:
-          handled = false;
-      }
-      if (handled) event.preventDefault();
-    });
-  }
-
-  /**
-   * Tap/click: play from the beat (or shift+click: extend selection).
-   * Long press: select / extend selection. Pinch: zoom. Horizontal swipe:
-   * move by measures. Vertical drags stay native scrolling.
-   */
-  bindGestures() {
-    const vp = this.renderer.viewport;
-    const pointers = new Map();
-    let pinch = null;
-    let swipe = null;
-    let press = null;
-    let suppressClick = false;
-
-    const hitMeasure = (e) => this.renderer.hitTest(e.clientX, e.clientY);
-
-    vp.addEventListener('pointerdown', (e) => {
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      suppressClick = false;
-      if (pointers.size === 2) {
-        const [a, b] = [...pointers.values()];
-        pinch = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: this.renderer.zoom };
-        swipe = null;
-        clearTimeout(press);
-        return;
-      }
-      if (e.pointerType !== 'mouse') {
-        swipe = { x: e.clientX, y: e.clientY, t: performance.now() };
-        const hit = hitMeasure(e);
-        clearTimeout(press);
-        press = setTimeout(() => {
-          if (!hit || !swipe) return;
-          suppressClick = true;
-          if (this.selection) this.extendSelection(hit.mi);
-          else this.select(hit.mi);
-          if (navigator.vibrate) navigator.vibrate(12);
-        }, 520);
-      }
-    });
-
-    vp.addEventListener('pointermove', (e) => {
-      if (!pointers.has(e.pointerId)) return;
-      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
-      if (pinch && pointers.size === 2) {
-        const [a, b] = [...pointers.values()];
-        const dist = Math.hypot(a.x - b.x, a.y - b.y);
-        const target = pinch.zoom * (dist / pinch.dist);
-        if (!this._pinchRaf) {
-          this._pinchRaf = requestAnimationFrame(() => {
-            this._pinchRaf = 0;
-            this.setZoom(target);
-          });
-        }
-        suppressClick = true;
-        return;
-      }
-      if (swipe && Math.hypot(e.clientX - swipe.x, e.clientY - swipe.y) > 10) clearTimeout(press);
-    });
-
-    const end = (e) => {
-      clearTimeout(press);
-      if (swipe && pointers.size === 1 && !pinch) {
-        const dx = e.clientX - swipe.x;
-        const dy = e.clientY - swipe.y;
-        const fast = performance.now() - swipe.t < 600;
-        if (Math.abs(dx) > 56 && Math.abs(dy) < Math.abs(dx) * 0.6 && fast) {
-          const measures = Math.max(1, Math.round(Math.abs(dx) / 140));
-          this.stepMeasure(dx < 0 ? measures : -measures);
-          suppressClick = true;
-        }
-      }
-      pointers.delete(e.pointerId);
-      if (pointers.size < 2) pinch = null;
-      if (!pointers.size) swipe = null;
-    };
-    vp.addEventListener('pointerup', end);
-    vp.addEventListener('pointercancel', (e) => {
-      clearTimeout(press);
-      pointers.delete(e.pointerId);
-      pinch = null;
-      swipe = null;
-    });
-
-    this.renderer.options.onTap = (hit, event) => {
-      if (suppressClick) {
-        suppressClick = false;
-        return;
-      }
-      if (event.shiftKey) {
-        this.extendSelection(hit.mi);
-        return;
-      }
-      this.playFrom(hit.mi, Math.max(0, hit.bi));
-    };
-
-    // Trackpad pinch arrives as ctrl+wheel in Chromium and Safari.
-    vp.addEventListener(
-      'wheel',
-      (e) => {
-        if (!e.ctrlKey) return;
-        e.preventDefault();
-        this.setZoom(this.renderer.zoom * Math.exp(-e.deltaY / 300));
-      },
-      { passive: false }
-    );
+  _rest() {
+    if (this._lock) this._lock.release().catch(() => {});
+    this._lock = null;
   }
 }
+

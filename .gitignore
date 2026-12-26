@@ -3,3 +3,5 @@ data/scores/
 scripts/screenshot*.png
 *.log
 .DS_Store
+backup/
+Gemini_Generated_Image_*

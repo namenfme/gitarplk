@@ -6,3 +6,5 @@ data
 Dockerfile
 docker-compose.yml
 .dockerignore
+backup/
+Gemini_Generated_Image_*

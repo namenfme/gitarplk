@@ -1,476 +1,524 @@
 /**
- * A small tab editor on top of the renderer.
+ * Writing a tab. Changes the song model and knows nothing about the page, so
+ * it is tested in Node; js/editor-ui.js puts buttons and keys on it.
  *
- * Caret = (measure, beat, string). Tap the tab to move it; type a fret
- * (two quick digits give 10–24), x for a dead note, Delete to clear. Arrows
- * move between beats/strings; moving right past the last beat adds a beat
- * while the measure still has room, then continues in the next measure
- * (creating one at the end). Toolbar buttons set the duration of the beat
- * under the caret and toggle techniques on the note under it.
+ * A bar is always full. A shorter note leaves rests behind it, a longer one
+ * covers what follows, so a half-written tab still plays in time and there is
+ * no such thing as a broken bar.
  *
- * One part is edited at a time; the song keeps all its other tracks
- * (an imported Guitar Pro file keeps its bass, drums and keys), and parts
- * with strings - guitars and basses - can be switched to or added.
- *
- * The result is a normal model song, saved with serializeSong() as the
- * 'gplk' format.
+ * The caret stands on a beat of the shown part and, in tablature, on one of
+ * its strings. The pen is the note length the next new note gets.
  */
 
-import {
-  createSong, createMasterBar, createTrack, createMeasure, createBeat, createNote,
-  finishSong, masterBarTicks, beatTicks, STANDARD_TUNING,
-} from './model.js';
-import { TabRenderer } from './renderer.js';
+import { createSong, createMasterBar, createTrack, createMeasure, createBeat, createNote, finishSong, beatTicks, masterBarTicks, STANDARD_TUNING } from './model.js';
 
-const TECHNIQUES = ['legato', 'slide', 'bend', 'vibrato', 'palmMute', 'dead', 'harmonic', 'tie'];
-const DIGIT_WINDOW_MS = 900;
+const HISTORY = 200;
+const TYPING = 900; // ms in which a second digit joins the first
+export const LAST_FRET = 24;
 
-export class TabEditor {
+export const PARTS = {
+  guitar: { name: 'Guitar', strings: STANDARD_TUNING, program: 25 },
+  bass: { name: 'Bass', strings: [43, 38, 33, 28], program: 33 },
+  drums: { name: 'Drums', strings: [], program: 0, isPercussion: true },
+};
+
+/** Sounds a guitar part can have: label → General MIDI program. */
+export const GUITARS = { 'Acoustic, steel strings': 25, 'Acoustic, nylon strings': 24, 'Electric, clean': 27, 'Electric, crunch': 29, 'Electric, distorted': 30 };
+
+export const TUNINGS = {
+  6: [[64, 59, 55, 50, 45, 40], [64, 59, 55, 50, 45, 38], [63, 58, 54, 49, 44, 39], [63, 58, 54, 49, 44, 37], [62, 57, 53, 48, 43, 38], [62, 57, 53, 48, 43, 36], [60, 55, 51, 46, 41, 36], [62, 59, 55, 50, 43, 38], [62, 57, 54, 50, 45, 38], [62, 57, 55, 50, 45, 38]],
+  7: [[64, 59, 55, 50, 45, 40, 35], [64, 59, 55, 50, 45, 40, 33]],
+  4: [[43, 38, 33, 28], [43, 38, 33, 26], [42, 37, 32, 27], [41, 36, 31, 26]],
+  5: [[43, 38, 33, 28, 23]],
+};
+
+/** A new song with one empty part. */
+export function blankSong(kind = 'guitar', { bars = 8, tempo = 120 } = {}) {
+  const song = createSong({ tempo });
+  for (let i = 0; i < bars; i++) song.masterBars.push(createMasterBar());
+  song.tracks.push(emptyPart(kind, song));
+  return finishSong(song);
+}
+
+function emptyPart(kind, song) {
+  const { name, strings, ...rest } = PARTS[kind];
+  const same = song.tracks.filter((t) => t.name.startsWith(name)).length;
+  return createTrack({ ...rest, name: same ? `${name} ${same + 1}` : name, strings: strings.slice(), measures: song.masterBars.map(() => createMeasure([])) });
+}
+
+/* ------------------------------------------------------------------ *
+ * Filling bars
+ * ------------------------------------------------------------------ */
+
+const UNITS = [1, 2, 4, 8, 16, 32, 64]
+  .flatMap((duration) => [{ duration, tuplet: null }, { duration, tuplet: { n: 3, d: 2 } }])
+  .map((unit) => ({ ...unit, ticks: beatTicks({ ...unit, dots: 0 }) }))
+  .filter((unit) => unit.ticks >= 40 && !(unit.tuplet && unit.duration < 4))
+  .sort((a, b) => b.ticks - a.ticks);
+
+/** Rests from one tick of a bar to another, split where the beats fall. */
+export function restsBetween(from, to) {
+  const out = [];
+  while (to - from >= 40) {
+    const fits = UNITS.filter((u) => u.ticks <= to - from + 1);
+    const unit = fits.find((u) => from % u.ticks === 0) || fits[0];
+    out.push(createBeat({ duration: unit.duration, tuplet: unit.tuplet && { ...unit.tuplet } }));
+    from += unit.ticks;
+  }
+  return out;
+}
+
+/** Makes beats last exactly one bar: cuts the overhang, pads with rests. */
+export function fitBar(beats, total) {
+  const out = [];
+  let at = 0;
+  for (const beat of beats) {
+    const ticks = beatTicks(beat);
+    if (at + ticks > total + 1) break;
+    out.push(beat);
+    at += ticks;
+  }
+  return out.concat(restsBetween(at, total));
+}
+
+/* ------------------------------------------------------------------ *
+ * The editor
+ * ------------------------------------------------------------------ */
+
+export class Editor {
   /**
-   * @param {object} els
-   * @param {HTMLElement} els.viewport
-   * @param {HTMLElement} els.toolbar
-   * @param {HTMLElement} [els.keypad]
-   * @param {HTMLElement} [els.position]
-   * @param {HTMLElement} [els.fill]
-   * @param {HTMLSelectElement} [els.trackSelect] picks the part being edited
-   * @param {() => void} [onChange]
+   * @param {object} song changed in place
+   * @param {{ trackIndex?: number, onChange?: () => void, onMove?: () => void, onRefuse?: () => void, onNote?: (note: object) => void }} [options]
    */
-  constructor(els, onChange = () => {}) {
-    this.els = els;
-    this.onChange = onChange;
-    this.duration = 8;
-    this.dots = 0;
-    this.caret = { mi: 0, bi: 0, string: 1 };
-    this.pendingDigit = null;
-    this.renderer = new TabRenderer(els.viewport, {
-      onTap: (hit) => {
-        this.caret = { mi: hit.mi, bi: Math.max(0, hit.bi), string: hit.string };
-        this.pendingDigit = null;
-        this._showCaret();
-        els.viewport.focus({ preventScroll: true });
-      },
-    });
-    this.song = null;
-    this.trackIndex = 0;
-    this._bind();
-  }
-
-  /** Starts a fresh song: four empty 4/4 bars. */
-  newSong({ title = '', artist = '', tempo = 120, strings = STANDARD_TUNING } = {}) {
-    const song = createSong({ title, artist, tempo });
-    const track = createTrack({ name: 'Guitar', strings: strings.slice() });
-    song.tracks.push(track);
-    for (let i = 0; i < 4; i++) {
-      song.masterBars.push(createMasterBar());
-      track.measures.push(createMeasure(restBeats(3840, 4)));
-    }
-    this.load(song);
-  }
-
-  /**
-   * Edits a copy of an existing song (e.g. an imported Guitar Pro file),
-   * starting on `trackIndex`, or on its first part with strings.
-   */
-  load(song, trackIndex = 0) {
-    const copy = createSong({ title: song.title, artist: song.artist, album: song.album, tempo: song.tempo });
-    copy.masterBars = song.masterBars.map((mb) => createMasterBar({ ...mb, tempoChanges: (mb.tempoChanges || []).map((t) => ({ ...t })) }));
-    copy.tracks = song.tracks.map((track) =>
-      createTrack({
-        ...track,
-        strings: (track.strings || []).slice(),
-        measures: track.measures.map((m) => ({ voices: JSON.parse(JSON.stringify(m.voices.length ? m.voices : [[]])) })),
-      })
-    );
-    for (const track of copy.tracks) for (const m of track.measures) if (!m.voices[0].length) m.voices[0] = restBeats(3840, 1);
-    this.song = finishSong(copy, { keepDangling: true });
-    const editable = this.editableTracks;
-    this.trackIndex = editable.includes(trackIndex) ? trackIndex : editable[0] ?? 0;
-    if (!editable.length) this.addTrack('guitar', { commit: false });
-    this.caret = { mi: 0, bi: 0, string: 1 };
-    this.renderer.setSong(this.song, this.trackIndex);
-    this._showCaret();
-    this.onChange();
-  }
-
-  /** Indexes of the tracks this editor can write: the ones with strings. */
-  get editableTracks() {
-    if (!this.song) return [];
-    return this.song.tracks.map((t, i) => (!t.isPercussion && t.strings && t.strings.length ? i : -1)).filter((i) => i >= 0);
-  }
-
-  selectTrack(index) {
-    if (!this.editableTracks.includes(index)) return;
-    this.trackIndex = index;
-    this.caret = { mi: Math.min(this.caret.mi, this.song.masterBars.length - 1), bi: 0, string: 1 };
-    this._commit();
-  }
-
-  /** Adds an empty guitar (standard tuning) or 4-string bass part and selects it. */
-  addTrack(kind = 'guitar', { commit = true } = {}) {
-    const bass = kind === 'bass';
-    const count = this.song.tracks.filter((t) => (bass ? t.strings.length === 4 : t.strings.length >= 6)).length;
-    const track = createTrack({
-      name: `${bass ? 'Bass' : 'Guitar'}${count ? ` ${count + 1}` : ''}`,
-      strings: bass ? [43, 38, 33, 28] : STANDARD_TUNING.slice(),
-      program: bass ? 33 : 25,
-      measures: this.song.masterBars.map((mb) => createMeasure(restBeats(masterBarTicks(mb), 1))),
-    });
-    this.song.tracks.push(track);
-    this.trackIndex = this.song.tracks.length - 1;
-    this.caret = { mi: 0, bi: 0, string: 1 };
-    if (commit) this._commit();
-    else finishSong(this.song, { keepDangling: true });
-  }
-
-  /** Applies tuning/tempo from the form without losing the notes (guitar parts only). */
-  setTuning(strings) {
-    if (!this.song || !strings || !strings.length) return;
-    const track = this.track;
-    if (!track || track.strings.length < 6) return;
-    if (strings.length !== track.strings.length) {
-      // Different string count: drop notes that no longer have a string.
-      for (const m of track.measures) for (const b of m.voices[0]) b.notes = b.notes.filter((n) => n.string <= strings.length);
-    }
-    track.strings = strings.slice();
-    this._commit();
-  }
-
-  setTempo(bpm) {
-    if (this.song && bpm > 0) this.song.tempo = bpm;
+  constructor(song, { trackIndex = 0, onChange = () => {}, onMove = () => {}, onRefuse = () => {}, onNote = () => {} } = {}) {
+    Object.assign(this, { song, trackIndex, onChange, onMove, onRefuse, onNote });
+    this.caret = { mi: 0, bi: 0, row: 1 };
+    this.pen = { duration: 8, dots: 0, tuplet: null };
+    this.past = [];
+    this.future = [];
+    this.clipboard = null;
+    this.typed = null;
   }
 
   get track() {
     return this.song.tracks[this.trackIndex];
   }
 
+  /** Whether the shown part can be written: drums and everything with strings. */
+  get writable() {
+    return Boolean(this.track.isPercussion || this.track.strings.length);
+  }
+
+  get bar() {
+    return this.song.masterBars[this.caret.mi];
+  }
+
+  /** The beat under the caret; an untouched bar has none. */
   get beat() {
-    const voice = this.track.measures[this.caret.mi].voices[0];
-    return voice[this.caret.bi];
+    return this.track.measures[this.caret.mi].voices[0][this.caret.bi] || null;
   }
 
-  get noteCount() {
-    let n = 0;
-    for (const m of this.track.measures) for (const b of m.voices[0]) n += b.notes.length;
-    return n;
+  /** The note under the caret in tablature. */
+  get note() {
+    return (this.beat && this.beat.notes.find((n) => n.string === this.caret.row)) || null;
   }
 
-  /* ---------------------------------------------------------------- *
-   * Input
-   * ---------------------------------------------------------------- */
-
-  _bind() {
-    const { viewport, toolbar, keypad } = this.els;
-    viewport.addEventListener('keydown', (e) => {
-      if (this.handleKey(e.key, { shift: e.shiftKey, ctrl: e.ctrlKey || e.metaKey })) e.preventDefault();
-    });
-    if (keypad) {
-      keypad.addEventListener('click', (e) => {
-        const button = e.target.closest('[data-key]');
-        if (button) this.handleKey(button.dataset.key, {});
-      });
-    }
-    toolbar.addEventListener('click', (e) => {
-      const button = e.target.closest('button');
-      if (!button || !this.song) return;
-      if (button.dataset.duration) this.setDuration(Number(button.dataset.duration));
-      else if ('dot' in button.dataset) this.toggleDot();
-      else if (button.dataset.tech) this.toggleTechnique(button.dataset.tech);
-      else if (button.id === 'ed-add-beat') this.insertBeat();
-      else if (button.id === 'ed-del-beat') this.deleteBeat();
-      else if (button.id === 'ed-add-bar') this.insertMeasure();
-      else if (button.id === 'ed-del-bar') this.deleteMeasure();
-      else if (button.id === 'ed-add-guitar') this.addTrack('guitar');
-      else if (button.id === 'ed-add-bass') this.addTrack('bass');
-    });
-    if (this.els.trackSelect) {
-      this.els.trackSelect.addEventListener('change', () => this.selectTrack(Number(this.els.trackSelect.value)));
-    }
+  /** Length shown in the toolbar: that of the note, else the pen's. */
+  get length() {
+    return this.beat && this.beat.notes.length ? this.beat : this.pen;
   }
 
-  /** @returns {boolean} whether the key was used */
-  handleKey(key, { shift = false, ctrl = false } = {}) {
-    if (!this.song) return false;
-    if (/^[0-9]$/.test(key)) {
-      this.typeDigit(Number(key));
-      return true;
-    }
-    switch (key) {
-      case 'x':
-      case 'X':
-        this.toggleTechnique('dead');
-        return true;
-      case 'Backspace':
-      case 'Delete':
-        if (shift) this.deleteBeat();
-        else this.clearNote();
-        return true;
-      case 'ArrowLeft':
-        this.move(-1);
-        return true;
-      case 'ArrowRight':
-        this.move(1);
-        return true;
-      case 'ArrowUp':
-        this.moveString(-1);
-        return true;
-      case 'ArrowDown':
-        this.moveString(1);
-        return true;
-      case 'Insert':
-        this.insertBeat();
-        return true;
-      case 'Enter':
-        if (ctrl) this.insertMeasure();
-        else this.move(1);
-        return true;
-      case '.':
-        this.toggleDot();
-        return true;
-      case 'h': case 'H': this.toggleTechnique('legato'); return true;
-      case 's': case 'S': this.toggleTechnique('slide'); return true;
-      case 'b': case 'B': this.toggleTechnique('bend'); return true;
-      case 'v': case 'V': this.toggleTechnique('vibrato'); return true;
-      case 'p': case 'P': this.toggleTechnique('palmMute'); return true;
-      case 'n': case 'N': this.toggleTechnique('harmonic'); return true;
-      case 't': case 'T': this.toggleTechnique('tie'); return true;
-      case '+': this.setDuration(Math.max(1, this.beat.duration / 2)); return true;
-      case '-': this.setDuration(Math.min(64, this.beat.duration * 2)); return true;
-      default:
-        return false;
-    }
+  /* ---------------- History ---------------- */
+
+  /** Bars are replaced, never changed, so a step back is a list of references. */
+  _state() {
+    const { tempo, masterBars, tracks } = this.song;
+    return {
+      tempo,
+      masterBars: masterBars.map((bar) => ({ ...bar })),
+      tracks: tracks.map((track) => ({ ...track, measures: track.measures.slice() })),
+      trackIndex: this.trackIndex,
+      caret: { ...this.caret },
+      pen: this.pen,
+    };
   }
 
-  typeDigit(d) {
-    const now = performance.now();
-    let fret = d;
-    const p = this.pendingDigit;
-    if (p && now - p.at < DIGIT_WINDOW_MS && p.mi === this.caret.mi && p.bi === this.caret.bi && p.string === this.caret.string) {
-      const combined = p.value * 10 + d;
-      if (combined <= 24) fret = combined;
-    }
-    this.pendingDigit = fret < 3 && fret === d ? { value: d, at: now, ...this.caret } : null;
-    this.setFret(fret);
+  _restore({ trackIndex, caret, pen, ...song }) {
+    Object.assign(this.song, song);
+    Object.assign(this, { trackIndex, caret, pen });
+    this._done();
   }
 
-  setFret(fret) {
-    const beat = this.beat;
-    let note = beat.notes.find((n) => n.string === this.caret.string);
-    if (!note) {
-      note = createNote(this.caret.string, fret);
-      beat.notes.push(note);
-    } else {
-      note.fret = fret;
-      delete note.dead;
-      delete note.tie;
-    }
-    this._commit();
-  }
-
-  clearNote() {
-    const beat = this.beat;
-    beat.notes = beat.notes.filter((n) => n.string !== this.caret.string);
-    this.pendingDigit = null;
-    this._commit();
-  }
-
-  toggleTechnique(name) {
-    if (!TECHNIQUES.includes(name)) return;
-    const beat = this.beat;
-    let note = beat.notes.find((n) => n.string === this.caret.string);
-    if (!note) {
-      if (name !== 'dead' && name !== 'tie') return this._flash();
-      note = createNote(this.caret.string, 0);
-      beat.notes.push(note);
-      note[name] = true;
-      return this._commit();
-    }
-    if (name === 'slide') {
-      if (note.slide) delete note.slide;
-      else note.slide = 'shift';
-    } else if (name === 'bend') {
-      if (note.bend) delete note.bend;
-      else note.bend = { points: [{ position: 0, value: 0 }, { position: 0.5, value: 2 }, { position: 1, value: 2 }] };
-    } else if (name === 'harmonic') {
-      if (note.harmonic) delete note.harmonic;
-      else note.harmonic = 'natural';
-    } else if (note[name]) {
-      delete note[name];
-    } else {
-      note[name] = true;
-    }
-    this._commit();
-  }
-
-  setDuration(duration) {
-    this.duration = duration;
-    this.beat.duration = duration;
-    this.beat.dots = Math.min(this.beat.dots, duration >= 64 ? 0 : this.beat.dots);
-    this._commit();
-  }
-
-  toggleDot() {
-    this.beat.dots = this.beat.dots ? 0 : 1;
-    this.dots = this.beat.dots;
-    this._commit();
-  }
-
-  /* ---------------------------------------------------------------- *
-   * Navigation and structure
-   * ---------------------------------------------------------------- */
-
-  move(delta) {
-    this.pendingDigit = null;
-    const measures = this.track.measures;
-    let { mi, bi } = this.caret;
-    if (delta > 0) {
-      const voice = measures[mi].voices[0];
-      if (bi + 1 < voice.length) bi++;
-      else if (this._remaining(mi) >= beatTicks({ duration: this.duration, dots: 0 })) {
-        voice.push(createBeat({ duration: this.duration }));
-        bi++;
-        this.caret = { ...this.caret, mi, bi };
-        return this._commit();
-      } else if (mi + 1 < measures.length) {
-        mi++;
-        bi = 0;
-      } else {
-        this.insertMeasure();
-        return;
-      }
-    } else if (bi > 0) {
-      bi--;
-    } else if (mi > 0) {
-      mi--;
-      bi = measures[mi].voices[0].length - 1;
-    }
-    this.caret = { ...this.caret, mi, bi };
-    this._showCaret(true);
-  }
-
-  moveString(delta) {
-    this.pendingDigit = null;
-    const count = this.track.strings.length;
-    this.caret.string = Math.min(count, Math.max(1, this.caret.string + delta));
-    this._showCaret();
-  }
-
-  insertBeat() {
-    const voice = this.track.measures[this.caret.mi].voices[0];
-    voice.splice(this.caret.bi + 1, 0, createBeat({ duration: this.duration }));
-    this.caret.bi++;
-    this._commit();
-  }
-
-  deleteBeat() {
-    const voice = this.track.measures[this.caret.mi].voices[0];
-    if (voice.length <= 1) {
-      voice[0] = restBeats(masterBarTicks(this.song.masterBars[this.caret.mi]), 1)[0];
-    } else {
-      voice.splice(this.caret.bi, 1);
-      this.caret.bi = Math.min(this.caret.bi, voice.length - 1);
-    }
-    this._commit();
-  }
-
-  insertMeasure() {
-    const mi = this.caret.mi;
-    const mb = this.song.masterBars[mi];
-    this.song.masterBars.splice(mi + 1, 0, createMasterBar({ timeSignature: mb.timeSignature.slice() }));
-    // Every part gets the new bar: the master bars are shared.
-    for (const track of this.song.tracks) {
-      track.measures.splice(mi + 1, 0, createMeasure(restBeats(masterBarTicks(mb), track === this.track ? 4 : 1)));
-    }
-    this.caret = { ...this.caret, mi: mi + 1, bi: 0 };
-    this._commit();
-  }
-
-  deleteMeasure() {
-    if (this.song.masterBars.length <= 1) {
-      this.track.measures[0] = createMeasure(restBeats(3840, 4));
-    } else {
-      this.song.masterBars.splice(this.caret.mi, 1);
-      for (const track of this.song.tracks) track.measures.splice(this.caret.mi, 1);
-      this.caret.mi = Math.min(this.caret.mi, this.song.masterBars.length - 1);
-      this.caret.bi = 0;
-    }
-    this._commit();
-  }
-
-  _remaining(mi) {
-    const used = this.track.measures[mi].voices[0].reduce((sum, b) => sum + beatTicks(b), 0);
-    return masterBarTicks(this.song.masterBars[mi]) - used;
-  }
-
-  /* ---------------------------------------------------------------- *
-   * Output
-   * ---------------------------------------------------------------- */
-
-  _commit() {
+  _done() {
     finishSong(this.song, { keepDangling: true });
-    const top = this.els.viewport.scrollTop;
-    this.renderer.setSong(this.song, this.trackIndex);
-    this.els.viewport.scrollTop = top;
-    this._showCaret(true);
+    const { caret } = this;
+    caret.mi = Math.max(0, Math.min(caret.mi, this.song.masterBars.length - 1));
+    caret.bi = Math.max(0, Math.min(caret.bi, this.track.measures[caret.mi].voices[0].length - 1));
+    caret.row = Math.max(1, Math.min(caret.row, this.track.strings.length || 1));
     this.onChange();
   }
 
-  _showCaret(scroll = false) {
-    if (!this.song) return;
-    const { mi, bi, string } = this.caret;
-    this.renderer.setCaret(mi, bi, string);
-    this.renderer.setCursor(mi, bi, 0);
-    if (scroll) this.renderer.scrollToMeasure(mi, { smooth: false });
-    this._updateStatus();
+  /** Runs a change; one that returns false did nothing. */
+  _edit(change) {
+    const before = this._state();
+    if (change() === false) {
+      this.onRefuse();
+      return false;
+    }
+    this.past.push(before);
+    if (this.past.length > HISTORY) this.past.shift();
+    this.future = [];
+    this._done();
+    return true;
   }
 
-  _updateStatus() {
-    const { position, fill, toolbar, trackSelect } = this.els;
-    const beat = this.beat;
-    if (trackSelect) {
-      const options = this.editableTracks.map((i) => [String(i), this.song.tracks[i].name || `Track ${i + 1}`]);
-      const current = [...trackSelect.options].map((o) => [o.value, o.textContent]);
-      if (JSON.stringify(options) !== JSON.stringify(current)) {
-        trackSelect.innerHTML = '';
-        for (const [value, label] of options) trackSelect.add(new Option(label, value));
-      }
-      trackSelect.value = String(this.trackIndex);
+  undo() {
+    if (!this.past.length) return;
+    this.future.push(this._state());
+    this._restore(this.past.pop());
+  }
+
+  redo() {
+    if (!this.future.length) return;
+    this.past.push(this._state());
+    this._restore(this.future.pop());
+  }
+
+  /** This part's own copy of a bar, filled up, ready to be changed. */
+  _own(mi = this.caret.mi) {
+    const measure = structuredClone(this.track.measures[mi]);
+    measure.voices[0] = fitBar(measure.voices[0] || [], masterBarTicks(this.song.masterBars[mi]));
+    this.track.measures[mi] = measure;
+    return measure.voices[0];
+  }
+
+  /* ---------------- Caret ---------------- */
+
+  moveTo(mi, bi = 0, row = this.caret.row) {
+    this.typed = null;
+    this.caret = { mi, bi, row: Math.max(1, Math.min(row, this.track.strings.length || 1)) };
+    this.onMove();
+  }
+
+  /** To the next or previous beat; past the last bar a new one is added. */
+  step(delta) {
+    const { mi, bi } = this.caret;
+    const beats = (index) => Math.max(1, this.track.measures[index].voices[0].length);
+    if (delta > 0) {
+      if (bi + 1 < beats(mi)) this.moveTo(mi, bi + 1);
+      else if (mi + 1 < this.song.masterBars.length) this.moveTo(mi + 1, 0);
+      else this.addBar();
+    } else if (bi > 0) this.moveTo(mi, bi - 1);
+    else if (mi > 0) this.moveTo(mi - 1, beats(mi - 1) - 1);
+  }
+
+  stepBar(delta) {
+    const mi = this.caret.mi + delta;
+    if (mi >= 0 && mi < this.song.masterBars.length) this.moveTo(mi, 0);
+  }
+
+  stepRow(delta) {
+    this.moveTo(this.caret.mi, this.caret.bi, this.caret.row + delta);
+  }
+
+  showPart(index) {
+    this.trackIndex = index;
+    this.moveTo(this.caret.mi, 0, 1);
+  }
+
+  /* ---------------- Notes ---------------- */
+
+  /**
+   * Gives a beat another length. What it no longer covers becomes rests, what
+   * it now covers is gone.
+   */
+  _reshape(voice, bi, { duration, dots = 0, tuplet = null }) {
+    const total = masterBarTicks(this.bar);
+    const start = voice.slice(0, bi).reduce((sum, b) => sum + beatTicks(b), 0);
+    const beat = { ...voice[bi], duration, dots, tuplet: tuplet && { ...tuplet } };
+    const end = start + beatTicks(beat);
+    if (end > total + 1) return false;
+    let covered = start;
+    let last = bi;
+    while (last < voice.length && covered < end - 1) covered += beatTicks(voice[last++]);
+    voice.splice(bi, last - bi, beat, ...restsBetween(end, covered));
+    return true;
+  }
+
+  /** The beat for a new note: a rest takes the pen's length if there is room. */
+  _place(voice) {
+    const { bi } = this.caret;
+    if (!voice[bi].notes.length) {
+      let room = 0;
+      for (let i = bi; i < voice.length && !voice[i].notes.length; i++) room += beatTicks(voice[i]);
+      if (room >= beatTicks(this.pen) - 1) this._reshape(voice, bi, this.pen);
     }
-    if (position) position.textContent = `Bar ${this.caret.mi + 1}, beat ${this.caret.bi + 1}, string ${this.caret.string}`;
-    if (fill) {
-      const remaining = this._remaining(this.caret.mi);
-      fill.textContent = remaining === 0 ? 'Bar full' : remaining > 0 ? `${formatTicks(remaining)} left in bar` : `Bar overfull by ${formatTicks(-remaining)}`;
-      fill.dataset.state = remaining === 0 ? 'full' : remaining > 0 ? 'open' : 'over';
+    return voice[bi];
+  }
+
+  /** Types a digit of a fret number; quick pairs make 10 to 24. */
+  type(digit, now = Date.now()) {
+    const place = `${this.trackIndex}:${this.caret.mi}:${this.caret.bi}:${this.caret.row}`;
+    const { typed } = this;
+    const joined = typed && typed.place === place && now - typed.at < TYPING ? typed.value * 10 + digit : null;
+    const fret = joined !== null && joined <= LAST_FRET ? joined : digit;
+    this.setFret(fret);
+    this.typed = { place, value: fret === digit ? digit : 99, at: now };
+  }
+
+  setFret(fret) {
+    if (!this.track.strings.length) return this.onRefuse();
+    return this._edit(() => {
+      const beat = this._place(this._own());
+      const { row } = this.caret;
+      const old = beat.notes.find((n) => n.string === row);
+      if (old) {
+        old.fret = fret;
+        for (const key of ['dead', 'tie', 'harmonicFret']) delete old[key];
+      } else beat.notes.push(createNote(row, fret));
+      this.onNote({ string: row, fret });
+    });
+  }
+
+  /** Adds a drum to the beat or takes it away. */
+  toggleDrum(drum) {
+    if (!this.track.isPercussion) return this.onRefuse();
+    return this._edit(() => {
+      const beat = this._place(this._own());
+      const has = beat.notes.some((n) => n.drum === drum);
+      beat.notes = has ? beat.notes.filter((n) => n.drum !== drum) : [...beat.notes, { drum }];
+      if (!has) this.onNote({ drum });
+    });
+  }
+
+  /** Deletes the note under the caret, or every note of the beat. */
+  clear({ all = this.track.isPercussion } = {}) {
+    this.typed = null;
+    if (!this.beat || !(all ? this.beat.notes.length : this.note)) return false;
+    return this._edit(() => {
+      const beat = this._own()[this.caret.bi];
+      beat.notes = all ? [] : beat.notes.filter((n) => n.string !== this.caret.row);
+      if (!beat.notes.length) for (const key of ['text', 'vibrato', 'tremolo', 'stroke']) delete beat[key];
+    });
+  }
+
+  setLength(change) {
+    const { duration, dots, tuplet } = this.length;
+    const next = { duration, dots, tuplet, ...change };
+    if (!this.beat || !this.beat.notes.length) {
+      this.pen = next;
+      return this.onMove();
     }
-    if (toolbar && beat) {
-      toolbar.querySelectorAll('[data-duration]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.duration) === beat.duration)));
-      const dot = toolbar.querySelector('[data-dot]');
-      if (dot) dot.setAttribute('aria-pressed', String(Boolean(beat.dots)));
-      const note = beat.notes.find((n) => n.string === this.caret.string);
-      toolbar.querySelectorAll('[data-tech]').forEach((b) => {
-        const t = b.dataset.tech;
-        b.setAttribute('aria-pressed', String(Boolean(note && note[t])));
+    return this._edit(() => {
+      if (!this._reshape(this._own(), this.caret.bi, next)) return false;
+      this.pen = next;
+      return true;
+    });
+  }
+
+  setDuration(duration) {
+    return this.setLength({ duration, dots: 0 });
+  }
+
+  toggleDot() {
+    return this.setLength({ dots: this.length.dots ? 0 : 1, tuplet: null });
+  }
+
+  toggleTriplet() {
+    return this.setLength({ tuplet: this.length.tuplet ? null : { n: 3, d: 2 }, dots: 0 });
+  }
+
+  /**
+   * Switches a technique on the note under the caret, or on the whole chord
+   * when the caret is on a free string.
+   */
+  toggle(name) {
+    if (!this.track.strings.length && !['accent', 'ghost'].includes(name)) return this.onRefuse();
+    if (!this.note && name === 'dead') {
+      return this._edit(() => {
+        this._place(this._own()).notes.push(createNote(this.caret.row, 0, { dead: true }));
+        this.onNote({ string: this.caret.row, fret: 0, dead: true });
       });
     }
+    return this._edit(() => {
+      if (!this.beat || !this.beat.notes.length) return false;
+      const one = Boolean(this.note);
+      const beat = this._own()[this.caret.bi];
+      const notes = one ? beat.notes.filter((n) => n.string === this.caret.row) : beat.notes;
+      const next = cycle(name, notes[0]);
+      for (const note of notes) {
+        if (next === null) delete note[name];
+        else note[name] = structuredClone(next);
+      }
+      return true;
+    });
   }
 
-  _flash() {
-    this.renderer.caret.classList.remove('flash');
-    void this.renderer.caret.offsetWidth;
-    this.renderer.caret.classList.add('flash');
+  /* ---------------- Bars ---------------- */
+
+  addBar() {
+    this._edit(() => {
+      const at = this.caret.mi + 1;
+      this.song.masterBars.splice(at, 0, createMasterBar({ timeSignature: this.bar.timeSignature.slice() }));
+      for (const track of this.song.tracks) track.measures.splice(at, 0, createMeasure([]));
+      this.caret = { ...this.caret, mi: at, bi: 0 };
+    });
+  }
+
+  deleteBar() {
+    this._edit(() => {
+      if (this.song.masterBars.length === 1) return false;
+      this.song.masterBars.splice(this.caret.mi, 1);
+      for (const track of this.song.tracks) track.measures.splice(this.caret.mi, 1);
+      this.caret.bi = 0;
+      return true;
+    });
+  }
+
+  /** Remembers bars of this part. */
+  copy({ from, to } = { from: this.caret.mi, to: this.caret.mi }) {
+    this.clipboard = { measures: this.track.measures.slice(from, to + 1).map((m) => structuredClone(m)), strings: this.track.strings.length, drums: this.track.isPercussion };
+    return this.clipboard.measures.length;
+  }
+
+  /** Writes the remembered bars over this part from the caret on. */
+  paste() {
+    const { clipboard } = this;
+    return this._edit(() => {
+      if (!clipboard || clipboard.drums !== this.track.isPercussion || clipboard.strings !== this.track.strings.length) return false;
+      const { mi } = this.caret;
+      while (this.song.masterBars.length < mi + clipboard.measures.length) {
+        this.song.masterBars.push(createMasterBar({ timeSignature: this.song.masterBars[this.song.masterBars.length - 1].timeSignature.slice() }));
+        for (const track of this.song.tracks) track.measures.push(createMeasure([]));
+      }
+      clipboard.measures.forEach((measure, i) => {
+        const copy = structuredClone(measure);
+        copy.voices = copy.voices.map((voice) => (voice.length ? fitBar(voice, masterBarTicks(this.song.masterBars[mi + i])) : voice));
+        this.track.measures[mi + i] = copy;
+      });
+      this.caret = { ...this.caret, mi: Math.min(mi + clipboard.measures.length, this.song.masterBars.length - 1), bi: 0 };
+      return true;
+    });
+  }
+
+  /** From this bar to the next written change. */
+  setTimeSignature(count, unit) {
+    this._edit(() => {
+      const { masterBars } = this.song;
+      const old = this.bar.timeSignature.join('/');
+      for (let i = this.caret.mi; i < masterBars.length && masterBars[i].timeSignature.join('/') === old; i++) {
+        masterBars[i].timeSignature = [count, unit];
+        for (const track of this.song.tracks) {
+          const measure = structuredClone(track.measures[i]);
+          measure.voices = measure.voices.map((voice) => (voice.length ? fitBar(voice, masterBarTicks(masterBars[i])) : voice));
+          track.measures[i] = measure;
+        }
+      }
+    });
+  }
+
+  /** Tempo from this bar on; in the first bar, the tempo of the song. */
+  setTempo(bpm) {
+    this._edit(() => {
+      const value = Math.max(20, Math.min(400, Math.round(bpm)));
+      if (this.caret.mi === 0) this.song.tempo = value;
+      const later = (this.bar.tempoChanges || []).filter((t) => t.position > 0);
+      this.bar.tempoChanges = this.caret.mi === 0 ? later : [{ position: 0, bpm: value }, ...later];
+    });
+  }
+
+  /** Tempo in force in the caret's bar. */
+  get tempo() {
+    for (let i = this.caret.mi; i >= 0; i--) {
+      const changes = this.song.masterBars[i].tempoChanges || [];
+      const change = i === this.caret.mi ? changes.find((t) => t.position === 0) : changes[changes.length - 1];
+      if (change) return Math.round(change.bpm);
+    }
+    return Math.round(this.song.tempo);
+  }
+
+  setSection(name) {
+    this._edit(() => {
+      this.bar.section = String(name).trim().slice(0, 40);
+    });
+  }
+
+  toggleRepeatStart() {
+    this._edit(() => {
+      this.bar.repeatStart = !this.bar.repeatStart;
+    });
+  }
+
+  /** Plays the repeated bars `count` times; 0 takes the sign away. */
+  setRepeatEnd(count) {
+    this._edit(() => {
+      this.bar.repeatCount = count > 1 ? count : 0;
+    });
+  }
+
+  /* ---------------- Parts ---------------- */
+
+  addPart(kind) {
+    this._edit(() => {
+      if (this.song.tracks.length >= 24) return false;
+      this.song.tracks.push(emptyPart(kind, this.song));
+      this.trackIndex = this.song.tracks.length - 1;
+      this.caret = { mi: 0, bi: 0, row: 1 };
+      return true;
+    });
+  }
+
+  deletePart() {
+    this._edit(() => {
+      if (this.song.tracks.length === 1) return false;
+      this.song.tracks.splice(this.trackIndex, 1);
+      this.trackIndex = Math.max(0, this.trackIndex - 1);
+      this.caret.bi = 0;
+      return true;
+    });
+  }
+
+  renamePart(name) {
+    this._edit(() => {
+      this.track.name = String(name).trim().slice(0, 60) || this.track.name;
+    });
+  }
+
+  setSound(program) {
+    this._edit(() => {
+      this.track.program = program;
+    });
+  }
+
+  /** Keeps the frets; notes on strings that no longer exist are dropped. */
+  setTuning(strings) {
+    this._edit(() => {
+      if (strings.length < this.track.strings.length) {
+        this.track.measures = this.track.measures.map((measure) => {
+          const copy = structuredClone(measure);
+          for (const voice of copy.voices) for (const beat of voice) beat.notes = beat.notes.filter((n) => n.string <= strings.length);
+          return copy;
+        });
+      }
+      this.track.strings = strings.slice();
+    });
   }
 }
 
-/** Rests filling `ticks` with `count` equal beats (falls back to fewer). */
-function restBeats(ticks, count) {
-  const each = ticks / count;
-  const duration = 3840 / each;
-  if ([1, 2, 4, 8, 16, 32].includes(duration)) return Array.from({ length: count }, () => createBeat({ duration }));
-  return [createBeat({ duration: 1 })];
-}
+const BENDS = [
+  [{ position: 0, value: 0 }, { position: 0.45, value: 2 }, { position: 1, value: 2 }],
+  [{ position: 0, value: 0 }, { position: 0.45, value: 1 }, { position: 1, value: 1 }],
+  [{ position: 0, value: 0 }, { position: 0.35, value: 2 }, { position: 0.6, value: 2 }, { position: 0.9, value: 0 }],
+];
 
-function formatTicks(ticks) {
-  const names = [[3840, 'whole'], [1920, 'half'], [960, 'quarter'], [480, 'eighth'], [240, '16th'], [120, '32nd']];
-  for (const [t, name] of names) if (ticks % t === 0) return `${ticks / t} ${name}${ticks / t > 1 ? 's' : ''}`;
-  return `${ticks} ticks`;
+/** Next value of a technique: a bend goes full, half, bend and release, none. */
+function cycle(name, note) {
+  if (name === 'bend') {
+    const now = note.bend ? BENDS.findIndex((points) => points.length === note.bend.points.length && points[1].value === note.bend.points[1].value) : -1;
+    return note.bend && (now < 0 || now === BENDS.length - 1) ? null : { points: BENDS[now + 1] };
+  }
+  if (note[name]) return null;
+  if (name === 'slide') return 'shift';
+  if (name === 'harmonic') return 'natural';
+  return true;
 }

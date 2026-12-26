@@ -1,0 +1,49 @@
+    <section id="dock" class="dock" aria-label="Player">
+        <div class="timeline">
+            <div class="tl-line"><i id="tl-loop" class="tl-loop" hidden></i><i id="tl-fill" class="tl-fill"></i></div>
+            <div id="tl-marks" class="tl-marks" aria-hidden="true"></div>
+            <input id="tl-range" type="range" min="0" max="1000" value="0" step="1" aria-label="Position in the song">
+            <output id="tl-tip" class="tl-tip" hidden></output>
+        </div>
+        <div class="dock-row">
+            <button id="btn-part" class="dock-part" type="button" data-panel="tracks" aria-expanded="false">
+                <svg class="dock-part-icon" aria-hidden="true"><use id="part-icon" href="#i-electric"/></svg>
+                <span><b id="part-name">Parts</b><small id="part-count"></small></span>
+                <svg class="dock-part-up" aria-hidden="true"><use href="#i-chevron"/></svg>
+            </button>
+            <div class="dock-play">
+                <button id="btn-start" class="round" type="button" title="Back to the start (Home)" aria-label="Back to the start"><svg><use href="#i-start"/></svg></button>
+                <button id="btn-play" class="play" type="button" data-play aria-label="Play" title="Play (Space)"><svg><use id="play-icon" href="#i-play"/></svg><span id="play-count" hidden></span></button>
+                <span class="time"><b id="time-now">0:00</b><span id="time-all">0:00</span></span>
+            </div>
+            <div class="dock-tools">
+                <button class="tool" type="button" data-panel="speed" aria-expanded="false" title="Speed (↑ ↓)"><b id="speed-value">100%</b><span>Speed</span></button>
+                <button id="btn-loop" class="tool" type="button" aria-pressed="false" title="Loop this bar (L). Drag across bars to loop more"><svg><use href="#i-loop"/></svg><span>Loop</span></button>
+                <button id="btn-more" class="tool phone-only" type="button" data-panel="extra" aria-expanded="false"><svg><use href="#i-more"/></svg><span>More</span></button>
+                <div id="panel-extra" class="dock-extra">
+                    <button id="btn-metronome" class="tool" type="button" aria-pressed="false" title="Metronome (M)"><svg><use href="#i-metronome"/></svg><span>Metronome</span></button>
+                    <button id="btn-count" class="tool" type="button" aria-pressed="false" title="Count one bar before the music starts"><b>1 2 3</b><span>Count in</span></button>
+                    <button class="tool" type="button" data-panel="pitch" aria-expanded="false" title="Move the whole song up or down"><b id="pitch-value">0</b><span>Pitch</span></button>
+                    <button class="tool" type="button" data-panel="size" aria-expanded="false" title="Size of the tab (+ −)"><svg><use href="#i-size"/></svg><span>Size</span></button>
+                    <button id="btn-print" class="tool" type="button" title="Print this part"><svg><use href="#i-print"/></svg><span>Print</span></button>
+                </div>
+            </div>
+        </div>
+
+        <div id="panel-tracks" class="panel panel-tracks" role="group" aria-label="Parts" hidden>
+            <div id="track-list" class="track-list"></div>
+        </div>
+        <div id="panel-speed" class="panel" role="group" aria-label="Speed" hidden>
+            <div class="stepper"><button type="button" class="round" data-speed-step="-0.05" aria-label="Slower"><svg><use href="#i-minus"/></svg></button><output id="speed-big">100%</output><button type="button" class="round" data-speed-step="0.05" aria-label="Faster"><svg><use href="#i-plus"/></svg></button></div>
+            <input id="speed-range" type="range" min="25" max="200" step="5" value="100" aria-label="Speed in percent">
+            <div class="choices" id="speed-presets"><button type="button" data-speed="0.5">50%</button><button type="button" data-speed="0.75">75%</button><button type="button" data-speed="0.9">90%</button><button type="button" data-speed="1">100%</button></div>
+            <p id="speed-bpm" class="panel-note"></p>
+        </div>
+        <div id="panel-pitch" class="panel" role="group" aria-label="Pitch" hidden>
+            <div class="stepper"><button type="button" class="round" data-pitch-step="-1" aria-label="One semitone down"><svg><use href="#i-minus"/></svg></button><output id="pitch-big">0</output><button type="button" class="round" data-pitch-step="1" aria-label="One semitone up"><svg><use href="#i-plus"/></svg></button></div>
+            <p id="pitch-note" class="panel-note">As written</p>
+        </div>
+        <div id="panel-size" class="panel" role="group" aria-label="Size of the tab" hidden>
+            <div class="stepper"><button type="button" class="round" data-size-step="-0.1" aria-label="Smaller"><svg><use href="#i-minus"/></svg></button><output id="size-big">100%</output><button type="button" class="round" data-size-step="0.1" aria-label="Larger"><svg><use href="#i-plus"/></svg></button></div>
+        </div>
+    </section>
