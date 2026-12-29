@@ -113,10 +113,6 @@ export function describeTrack(track, info = instrumentOf(track)) {
   return parts.join(', ');
 }
 
-export function kindInfo(kind) {
-  return KINDS[kind] || KINDS.electric;
-}
-
 /** Amp tone for an electric guitar part: program first, then its name. */
 export function toneOf(track) {
   const program = track && track.program;

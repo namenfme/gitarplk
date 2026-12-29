@@ -284,6 +284,13 @@ app.get('/new', page((req) => site.renderNew(req)));
 app.get('/artist/:slug', page((req) => site.renderArtist(req, req.params.slug)));
 app.get('/how-to-read-tabs', page((req) => site.renderGuide(req)));
 
+/** How a song is set up, or its tab if one plays here. */
+app.get('/song/:slug', page((req, res) => {
+    const answer = site.renderSound(req, req.params.slug);
+    if (answer && answer.redirect) return res.redirect(answer.status, answer.redirect) && undefined;
+    return answer;
+}));
+
 app.get('/tab/:slug', page((req, res) => {
     const id = site.slug.songIdFromPath(`/tab/${req.params.slug}`);
     const song = id !== null && listSongs().find((s) => s.id === id);

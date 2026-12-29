@@ -63,6 +63,16 @@ test('the list is grouped by artist, and search forgives accents and case', () =
   assert.ok(html.indexOf('Pachelbel') < html.indexOf('Beethoven'), 'in alphabetical order');
   assert.ok(matches(searchable('Für Elise Ludwig van Beethoven'), 'beethoven FUR'));
   assert.ok(!matches(searchable('Für Elise Ludwig van Beethoven'), 'elise bach'));
+  const bands = songListHtml(['TOOL', 'The Smiths', 'Radiohead', 'julie'].map((artist, id) => ({ ...record, id, artist })));
+  assert.deepEqual([...bands.matchAll(/<h3><a[^>]*>([^<]+)/g)].map(([, name]) => name), ['julie', 'Radiohead', 'The Smiths', 'TOOL'], 'a leading “The” does not count');
+});
+
+test('a tuning in the search is that tuning and no other', () => {
+  const [low, flat, own] = [searchable('Drop D Hey Now'), searchable('E♭ standard Something'), searchable('D standard Drop of Rain')];
+  assert.ok(matches(low, 'drop d') && matches(low, 'DROP D hey'));
+  assert.ok(!matches(low, 'drop db') && !matches(own, 'drop d'));
+  assert.ok(matches(flat, 'Eb standard') && matches(flat, 'e♭ standard') && !matches(flat, 'b standard'));
+  assert.ok(matches(own, 'd standard') && matches(own, 'rain drop'));
 });
 
 test('plain text tab: strings for a guitar, lanes for drums', () => {

@@ -3,8 +3,9 @@
  * Run with: npm run verify:ui
  *
  * Each story gets a server with an empty catalogue and a browser window of
- * its own, so they run side by side: opening a file, the player, writing a
- * tab, the admin's buttons, the guide. Name stories to run only those:
+ * its own, so they run side by side: opening a file, a song's settings, the
+ * player, writing a tab, the admin's buttons, the guide. Name stories to run
+ * only those:
  *   npm run verify:ui -- player write
  * BROWSER=webkit runs them in the engine of Safari.
  */
@@ -22,11 +23,11 @@ const level = (value) => value.toFixed(4);
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 const stories = {
-  /** A visitor comes to an empty site, plays with it, and publishes a file. */
+  /** A visitor plays with the home page, publishes a file and finds it again. */
   async home({ base, page }) {
     await page.goto('/');
-    check('home: an empty site asks for the first song', await page.getByRole('heading', { name: 'Add the first song' }).isVisible());
-    check('home: nothing to search, so no search field', (await page.locator('#search').count()) === 0);
+    const headline = await page.evaluate(() => Math.max(...[...document.querySelectorAll('h1 span')].map((line) => line.getBoundingClientRect().right)) - window.innerWidth / 2);
+    check('home: the headline leaves the photo free', headline < 0, `${Math.round(-headline)} px before the middle`);
 
     const { x, y } = await page.evaluate(() => {
       const box = document.getElementById('strings').getBoundingClientRect();
@@ -82,13 +83,80 @@ const stories = {
     check('file: marked as not checked yet', await page.locator('#pending').isVisible());
 
     await page.goto('/');
+    const rows = page.locator('.song-row:visible');
+    const all = await rows.count();
     await page.fill('#search', 'zzz');
-    check('search: nothing found is said plainly', (await page.locator('#songs-none').isVisible()) && (await page.locator('.song-row').isHidden()));
+    check('search: nothing found is said plainly', (await page.locator('#songs-none').isVisible()) && (await rows.count()) === 0);
+    await page.fill('#search', 'drop d');
+    const tunings = await rows.locator('span').allTextContents();
+    check('search: a tuning finds the songs in it', tunings.length > 3 && tunings.every((text) => text === 'Drop D'), `${tunings.length} of ${all} songs`);
+    check('search: and the count says how many', (await page.locator('#songs-count').textContent()) === `${tunings.length} songs`);
+    await page.press('#search', 'Enter');
+    await page.waitForFunction(() => document.getElementById('songs').getBoundingClientRect().top < window.innerHeight / 3);
+    check('search: Enter goes to the list when there are several', true);
     await page.fill('#search', 'PACHEL');
-    check('search: finds by artist, whatever the case', await page.locator('.song-row').isVisible());
+    check('search: finds by artist, whatever the case', (await rows.count()) === 1 && (await rows.getByRole('img', { name: 'Plays here' }).count()) === 1);
     await page.press('#search', 'Enter');
     await page.waitForURL('**/tab/*');
     check('search: Enter opens the only match', true);
+  },
+
+  /** A song's settings: strings to tune by, knobs at their numbers, ways on. */
+  async sound({ base, page, admin }) {
+    await page.goto('/song/pantera-walk');
+    const pegs = page.locator('.peg');
+    await pegs.first().click();
+    const low = await hear(page, 900);
+    check('sound: a string to tune by can be heard', low > SOUND && (await pegs.first().getAttribute('class')).includes('sounds'), level(low));
+    await wait(2700);
+    check('sound: and it falls silent as a string does', !(await pegs.first().getAttribute('class')).includes('sounds'));
+    const pitch = await page.evaluate(async () => {
+      const { engine } = window.__gitarplk;
+      const ear = engine.context.createAnalyser();
+      ear.fftSize = 16384;
+      engine.node.connect(ear);
+      document.querySelectorAll('.peg')[4].click(); // the B string, tuned down to A
+      await new Promise((done) => setTimeout(done, 900));
+      const wave = new Float32Array(16384);
+      ear.getFloatTimeDomainData(wave);
+      // How far the wave has to be moved to fall on itself.
+      let [best, lag] = [-Infinity, 0];
+      for (let by = Math.floor(engine.context.sampleRate / 1000); by < engine.context.sampleRate / 100; by++) {
+        let sum = 0;
+        for (let i = 0; i < 8192; i++) sum += wave[i] * wave[i + by];
+        if (sum > best) [best, lag] = [sum, by];
+      }
+      return engine.context.sampleRate / lag;
+    });
+    // Moved by two or three waves it falls on itself as well.
+    check('sound: each string has the note written on it', near(pitch * Math.round(220 / pitch), 220, 2.5), `${pitch.toFixed(1)} Hz`);
+
+    const wrong = await page.evaluate(() => [...document.querySelectorAll('.knob')].map((knob) => {
+      const value = parseFloat(knob.querySelector('dd').textContent) / (knob.querySelector('dt').textContent === 'Time' ? 100 : 1);
+      const { a, b } = new DOMMatrix(getComputedStyle(knob.querySelector('path[class]')).transform);
+      const turned = (Math.atan2(b, a) * 180) / Math.PI;
+      return { name: knob.querySelector('dt').textContent, value, off: Math.abs(turned - (value - 5) * 30) };
+    }).filter(({ off }) => Math.min(off, 360 - off) > 8)); // a delay's time is drawn to the nearest half
+    check('sound: every knob points at its number', !wrong.length, JSON.stringify(wrong));
+    const tab = page.getByRole('link', { name: 'Open the tab on Songsterr' });
+    check('sound: the tab opens next to this page', (await tab.getAttribute('target')) === '_blank' && (await tab.getAttribute('rel')) === 'noopener' && /-tab-s\d+$/.test(await tab.getAttribute('href')));
+
+    await page.click('text=All songs in this tuning');
+    await page.waitForURL('**/?q=*');
+    const list = await page.locator('.song-row span').allTextContents();
+    check('sound: leads to the other songs in its tuning', list.length > 4 && list.every((text) => text === 'D standard'), `${list.length} songs`);
+    await page.fill('.search input', 'walk');
+    await Promise.all([page.waitForURL('**/?q=walk'), page.press('.search input', 'Enter')]);
+    check('sound: a new search looks through all songs', (await page.locator('.song-row').count()) >= 1);
+
+    const { body } = await publish(base, { title: 'Walk', artist: 'Pantera' }, admin);
+    await page.goto('/song/pantera-walk');
+    await until(page, 'ready');
+    check('sound: a checked tab of the song takes its place', page.url().endsWith(`/tab/${body.id}-pantera-walk`));
+    await page.click('.fold summary');
+    check('sound: with the settings folded away above the sheet', await page.locator('.fold .amp').first().isVisible());
+    await page.locator('.fold .peg').last().click();
+    check('sound: strings can be pressed there too', await page.locator('.fold .peg.sounds').count() === 1);
   },
 
   /** Everything the player can do. */
@@ -331,7 +399,7 @@ const stories = {
     await page.click('#btn-delete');
     await page.waitForURL(`${base}/`);
     check('admin: Delete the song removes it', (await fetch(`${base}/api/songs/${body.id}`)).status === 404 && (await fetch(base + address)).status === 404);
-    check('admin: the site is empty again', await page.getByRole('heading', { name: 'Add the first song' }).isVisible());
+    check('admin: and its row is gone', (await page.getByRole('img', { name: 'Plays here' }).count()) === 0);
     const own = await publish(base, { title: 'By the Admin' }, admin);
     await page.goto(`/tab/${own.body.id}`);
     check("admin: an admin's song needs no check", (await page.locator('#pending').count()) === 0);
@@ -364,7 +432,7 @@ const stories = {
     for (const width of [1920, 1280, 1024, 768]) {
       await page.setViewportSize({ width, height: 800 });
       const wide = [];
-      for (const url of ['/', '/new', '/how-to-read-tabs', `/${door}`, `/tab/${body.id}`, '/nothing-here']) {
+      for (const url of ['/', '/new', '/how-to-read-tabs', '/song/radiohead-airbag', '/song/deftones-diamond-eyes', '/artist/nirvana', `/${door}`, `/tab/${body.id}`, '/nothing-here']) {
         await page.goto(url);
         if ((await overflow(page)) > 0) wide.push(`${url} by ${await overflow(page)} px`);
       }

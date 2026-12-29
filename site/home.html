@@ -6,16 +6,17 @@
             </div>
             <canvas id="strings" class="hero-strings" aria-hidden="true"></canvas>
             <div class="hero-text">
-                <h1><span data-cut>Tabs you</span> <span data-cut>can hear</span></h1>
-                <p class="hero-lead"><span data-cut>Guitar, bass and drums. Follow the notes, slow them down, loop the hard part.</span></p>
+                <h1><span data-cut>Sound like</span> <span data-cut>the record</span></h1>
+                <p class="hero-lead"><span data-cut>Tuning, pickup, amp and pedals for {{count}} songs, each with its tab.</span></p>
                 <div class="hero-act">
-                    {{search}}
+                    <form class="search" action="/" role="search" data-cut><label><span class="sr-only">Search by song, artist or tuning</span><svg aria-hidden="true"><use href="#i-search"/></svg><input id="search" type="search" name="q" value="{{query}}" placeholder="Song, artist or tuning" autocomplete="off"></label></form>
                     <button class="button" type="button" data-open-file data-cut><svg aria-hidden="true"><use href="#i-upload"/></svg>Open a Guitar Pro file</button>
-                    {{write}}
                 </div>
             </div>
         </section>
-{{sections}}
+{{songs}}
+{{band}}
+{{invite}}
         <input id="file" type="file" accept=".gp,.gp3,.gp4,.gp5,.gpx" hidden>
         <div id="drop" class="drop" hidden><p>Drop the file to open it</p></div>
     </main>

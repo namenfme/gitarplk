@@ -84,7 +84,15 @@ async function story(name, { base, page, admin }) {
   const { body: many } = await publish(base, { title: 'Many Parts', score: fs.readFileSync(path.join(FIXTURES, 'gp5-layout-configuration-multi-track-all.gp5')), name: 'x.gp5' });
 
   const login = await setLogin({ base, admin });
-  for (const [url, what] of [['/', 'the home page'], ['/how-to-read-tabs', 'the guide'], [`/${login.page}`, 'the sign-in page']]) {
+  await page.goto('/song/deftones-diamond-eyes'); // eight strings, sliders and knobs
+  await fits('the page of a song');
+  await page.tap('.peg');
+  const string = await hear(page, 900);
+  say('a string to tune by can be heard', string > 0.004, string.toFixed(3));
+  await page.goto('/');
+  const cut = await page.evaluate(() => [...document.querySelectorAll('h1 span')].filter((line) => line.getBoundingClientRect().right > window.innerWidth - 8).length);
+  say('the headline is not cut off', cut === 0);
+  for (const [url, what] of [['/', 'the home page'], ['/artist/pantera', 'the page of an artist'], ['/how-to-read-tabs', 'the guide'], [`/${login.page}`, 'the sign-in page']]) {
     await page.goto(url);
     await fits(what);
   }
@@ -169,8 +177,8 @@ async function story(name, { base, page, admin }) {
   await page.tap('[data-write="guitar"]');
   await fits('the editor');
   await bring(0);
-  const string = await place(page, 0, 0, 4);
-  await page.touchscreen.tap(string.x, string.y);
+  const line = await place(page, 0, 0, 4);
+  await page.touchscreen.tap(line.x, line.y);
   for (const key of ['3', 'after', '1', '2']) await page.tap(`#pad-frets [data-pad="${key}"]`);
   const written = await page.evaluate(() => window.__gitarplk.player.song.tracks[0].measures[0].voices[0].map((b) => b.notes.map((n) => `${n.string}/${n.fret}`).join()).join(' ').trim());
   say('frets are written with the keys on the screen', written === '5/3 5/12', written);

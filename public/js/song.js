@@ -5,11 +5,13 @@ import { createStage } from './stage.js';
 import { toast } from './toast.js';
 import { loadScore, readScoreFile } from './score.js';
 import { request } from './admin.js';
+import { initPegs } from './pegs.js';
 
 initTheme(document.getElementById('btn-theme'));
 const { song, admin } = JSON.parse(document.getElementById('page-data').textContent);
 const status = document.getElementById('song-status');
 const { player } = createStage();
+initPegs();
 
 async function open(source) {
   try {

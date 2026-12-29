@@ -4,7 +4,7 @@
  * engines and screen readers get real text. No DOM access here.
  */
 
-import { instrumentOf, describeTrack, kindInfo } from '../engine/instruments.js';
+import { instrumentOf, describeTrack } from '../engine/instruments.js';
 import { buildTimeline } from '../engine/model.js';
 import { tuningName } from '../engine/tuning.js';
 import { textTab } from '../engine/text-tab.js';
@@ -42,15 +42,24 @@ export function partKinds(model) {
   return [...new Set(((model && model.tracks) || []).map((track) => instrumentOf(track).kind))];
 }
 
-/** Lower case, no accents: what the search compares. */
+/** Lower case, no accents, "drop d" and "e♭ standard" as one word: what the search compares. */
 export function searchable(text) {
-  return String(text ?? '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '');
+  return String(text ?? '')
+    .toLowerCase()
+    .replace(/♭/g, 'b')
+    .replace(/♯/g, '#')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f’'`]/g, '')
+    .replace(/\b(drop|open) ([a-g][#b]?)(?![\w#])/g, '$1$2')
+    .replace(/(^|\s)([a-g][#b]?) standard\b/g, '$1$2standard');
 }
 
-/** True when every word of the query is somewhere in the text. */
+const TUNING = /^(drop|open)[a-g][#b]?$|^[a-g][#b]?standard$/;
+
+/** True when every word of the query is somewhere in the text; a tuning has to be that tuning. */
 export function matches(text, query) {
   const words = searchable(query).split(/\s+/).filter(Boolean);
-  return words.every((word) => text.includes(word));
+  return words.every((word) => (TUNING.test(word) ? text.split(' ').includes(word) : text.includes(word)));
 }
 
 /* ------------------------------------------------------------------ *
@@ -62,9 +71,10 @@ export function songTitle(song) {
   return `${base}${base.length < 34 ? ' with Playback' : ''} | ${SITE_NAME}`;
 }
 
+export const partsPhrase = (model) => kindsPhrase(partKinds(model));
+
 /** "guitar, bass, drums and keys" */
-export function partsPhrase(model) {
-  const kinds = partKinds(model);
+export function kindsPhrase(kinds) {
   // "guitar" alone reads best, unless an acoustic part sits next to it.
   const electric = kinds.includes('acoustic') ? 'electric guitar' : 'guitar';
   const words = { electric, acoustic: 'acoustic guitar', bass: 'bass', drums: 'drums', keys: 'keys', strings: 'strings', winds: 'winds', synth: 'synth', voice: 'vocals' };
@@ -86,10 +96,12 @@ const lowerFirst = (text) => (/^Standard/.test(text) ? text.charAt(0).toLowerCas
  * Blocks of HTML
  * ------------------------------------------------------------------ */
 
+const sortName = (name) => searchable(name).replace(/^the /, '');
+
 /** Songs grouped under their artists, both in alphabetical order. */
 export function songListHtml(songs) {
   const artists = new Map();
-  const order = (a, b) => a.artist.localeCompare(b.artist, 'en', { sensitivity: 'base' }) || a.title.localeCompare(b.title, 'en', { sensitivity: 'base' });
+  const order = (a, b) => sortName(a.artist).localeCompare(sortName(b.artist), 'en') || a.title.localeCompare(b.title, 'en', { sensitivity: 'base', numeric: true });
   for (const song of songs.slice().sort(order)) {
     const key = searchable(song.artist);
     if (!artists.has(key)) artists.set(key, []);
@@ -105,9 +117,14 @@ export function songListHtml(songs) {
     .join('\n');
 }
 
+/**
+ * One line of a list: a tab that plays here, or, with an `href` of its own,
+ * the page of a song's sound.
+ */
 export function songRowHtml(song) {
-  const icons = (song.kinds || []).map((kind) => `<svg role="img" aria-label="${e(kindInfo(kind).label)}"><use href="#i-${e(kind)}"/></svg>`).join('');
-  return `<li data-find="${e(searchable(`${song.title} ${song.artist}`))}"><a class="song-row" href="${e(songPath(song))}"><b>${e(song.title)}</b><span class="song-parts">${icons}</span><span class="song-length">${song.seconds ? clock(song.seconds) : ''}</span></a></li>`;
+  const { title, artist, tuning = '', href = songPath(song), here = true } = song;
+  const find = song.find || searchable(`${tuning} ${title} ${artist}`);
+  return `<li data-find="${e(find)}"><a class="song-row" href="${e(href)}"><b>${e(title)}</b>${here ? '<svg role="img" aria-label="Plays here"><use href="#i-play"/></svg>' : ''}<span>${e(tuning.replace(/ tuning$/, ''))}</span></a></li>`;
 }
 
 /** The block under the sheet. `show` picks the part written out as text. */

@@ -15,35 +15,34 @@ if (location.hash === '#add') location.replace('/new'); // the old address of "a
 
 /* ---------------- Search: filters the list that is already here ---------------- */
 
-const search = $('search'); // only there when there are songs
+const search = $('search');
 const list = $('song-list');
-if (search) {
-  // A page opened with ?q= holds only the matches: typing on needs all songs.
-  const partial = new URLSearchParams(location.search).has('q');
-  const filter = () => {
-    const query = search.value.trim();
-    let found = 0;
-    for (const group of list.children) {
-      let here = 0;
-      for (const row of group.querySelectorAll('[data-find]')) {
-        row.hidden = !matches(row.dataset.find, query);
-        if (!row.hidden) here++;
-      }
-      group.hidden = !here;
-      found += here;
+// A page opened with ?q= holds only the matches: typing on needs all songs.
+const partial = new URLSearchParams(location.search).has('q');
+
+function filter() {
+  const query = search.value.trim();
+  let found = 0;
+  for (const group of list.children) {
+    let here = 0;
+    for (const row of group.querySelectorAll('[data-find]')) {
+      row.hidden = !matches(row.dataset.find, query);
+      if (!row.hidden) here++;
     }
-    $('songs-count').textContent = `${found} ${found === 1 ? 'song' : 'songs'}`;
-    $('songs-none').hidden = found > 0;
-  };
-  if (!partial) search.addEventListener('input', filter);
-  search.form.addEventListener('submit', (event) => {
-    if (partial) return;
-    event.preventDefault();
-    const rows = [...list.querySelectorAll('[data-find]')].filter((row) => !row.hidden);
-    if (search.value.trim() && rows.length === 1) rows[0].querySelector('a').click();
-    else $('songs').scrollIntoView({ behavior: 'smooth' });
-  });
+    group.hidden = !here;
+    found += here;
+  }
+  $('songs-count').textContent = `${found} ${found === 1 ? 'song' : 'songs'}`;
+  $('songs-none').hidden = found > 0;
 }
+if (!partial) search.addEventListener('input', filter);
+search.form.addEventListener('submit', (event) => {
+  if (partial) return;
+  event.preventDefault();
+  const rows = [...list.querySelectorAll('[data-find]')].filter((row) => !row.hidden);
+  if (search.value.trim() && rows.length === 1) rows[0].querySelector('a').click();
+  else $('songs').scrollIntoView({ behavior: 'smooth' });
+});
 
 /* ---------------- Opening a file: it goes to the new-tab page ---------------- */
 

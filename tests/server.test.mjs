@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { startServer, setLogin, publish, timingScore, fixture } from '../scripts/lib/harness.mjs';
+import { sounds } from '../site/sounds/index.mjs';
 
 delete process.env.BASE;
 let server;
@@ -25,12 +26,52 @@ const call = async (method, url, headers = {}, body) => {
 };
 const scoreFiles = () => fs.readdirSync(path.join(server.dataDir, 'scores'));
 
-test('a new site has no songs, and says how to add the first one', async () => {
+test('a new site has no tabs of its own yet, but songs with their settings', async () => {
   assert.deepEqual((await call('GET', '/api/songs')).body, []);
   const home = await get('/');
   assert.equal(home.status, 200);
-  assert.match(home.text, /Add the first song/);
-  assert.doesNotMatch(home.text, /id="search"|id="song-list"/);
+  assert.match(home.text, /id="search"/);
+  assert.equal(home.text.match(/class="song-row"/g).length, sounds.length);
+  assert.match(home.text, /href="\/song\/pantera-walk"/);
+  assert.doesNotMatch(home.text, /Plays here/);
+  assert.equal((await get('/?q=pantera%20walk')).text.match(/class="song-row"/g).length, 1);
+  assert.match((await get('/?q=%3Cb%3E')).text, /Nothing found for “&lt;b&gt;”/);
+});
+
+test('the page of a song: settings, a link to the tab, one address', async () => {
+  const page = await get('/song/pantera-walk');
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<h1>Walk<\/h1>/);
+  assert.match(page.text, /Tune to D.standard/);
+  assert.match(page.text, /href="https:\/\/www\.songsterr\.com\/a\/wsa\/pantera-walk-tab-s\d+" target="_blank" rel="noopener"/);
+  assert.match(page.text, /href="\/artist\/pantera"/);
+  const spelled = await get('/song/Pantera%20Walk');
+  assert.deepEqual([spelled.status, spelled.headers.get('location')], [301, '/song/pantera-walk']);
+  assert.equal((await get('/song/pantera-nothing')).status, 404);
+  assert.equal((await get('/song/__proto__')).status, 404);
+  const artist = await get('/artist/pantera');
+  assert.equal(artist.text.match(/class="song-row"/g).length, sounds.filter((song) => song.artist === 'Pantera').length);
+});
+
+test('a checked tab takes over the row and the address of its song, for as long as it is here', async () => {
+  const rows = async () => [...(await get('/?q=pantera%20walk')).text.matchAll(/class="song-row" href="([^"]+)"/g)].map(([, href]) => href);
+  const { body } = await publish(server.base, { title: 'Walk', artist: 'PANTERA' });
+  assert.deepEqual(await rows(), ['/song/pantera-walk', `/tab/${body.id}-pantera-walk`], 'an unchecked one stands next to it');
+  assert.equal((await get('/song/pantera-walk')).status, 200);
+
+  await call('POST', `/api/songs/${body.id}/approve`, server.admin);
+  assert.deepEqual(await rows(), [`/tab/${body.id}-pantera-walk`]);
+  const moved = await get('/song/pantera-walk');
+  assert.deepEqual([moved.status, moved.headers.get('location')], [302, `/tab/${body.id}-pantera-walk`]);
+  const tab = await get(`/tab/${body.id}-pantera-walk`);
+  assert.match(tab.text, /<summary><b>Guitar settings<\/b>/);
+  assert.match(tab.text, /Randall Century 200/);
+  const map = (await get('/sitemap.xml')).text;
+  assert.ok(map.includes(`/tab/${body.id}-pantera-walk<`) && !map.includes('/song/pantera-walk<') && map.includes('/song/nirvana-breed<'));
+
+  await call('DELETE', `/api/songs/${body.id}`, server.admin);
+  assert.deepEqual(await rows(), ['/song/pantera-walk']);
+  assert.equal((await get('/song/pantera-walk')).status, 200);
 });
 
 test('publishing a Guitar Pro file: the server reads the facts from the file', async () => {
