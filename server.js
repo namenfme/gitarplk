@@ -4,6 +4,8 @@ const path = require('path');
 const fs = require('fs');
 const crypto = require('crypto');
 const { createSite } = require('./site/render');
+const { createAuth } = require('./site/auth');
+const { Limiter, UserError, securityHeaders, visitorOf } = require('./site/guard');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -13,42 +15,6 @@ const PORT = process.env.PORT || 3000;
 app.set('trust proxy', true);
 app.disable('x-powered-by');
 app.set('query parser', 'simple'); // ?q=words is all this site needs
-
-// Admins mark songs as checked, replace a tab and delete songs. A request is
-// an admin's when it carries "Authorization: Bearer <token>" and the token's
-// SHA-256 is listed in config/admin-tokens.json (one token per device, made
-// by scripts/admin-token.mjs), or the token equals the ADMIN_TOKEN
-// environment variable.
-const ADMIN_TOKEN = process.env.ADMIN_TOKEN || '';
-const ADMIN_HASHES = readAdminHashes(process.env.GITARPLK_ADMIN_TOKENS || path.join(__dirname, 'config', 'admin-tokens.json'));
-
-function readAdminHashes(file) {
-    try {
-        const { tokens = [] } = JSON.parse(fs.readFileSync(file, 'utf8'));
-        return tokens
-            .map((t) => String((t && t.sha256) || '').toLowerCase())
-            .filter((hash) => /^[0-9a-f]{64}$/.test(hash))
-            .map((hash) => Buffer.from(hash, 'hex'));
-    } catch (err) {
-        if (err.code !== 'ENOENT') console.warn('Could not read the admin token list:', err.message);
-        return [];
-    }
-}
-
-/** True when the request carries an admin token (constant-time compares). */
-function isAdmin(req) {
-    const match = /^Bearer\s+(\S{1,512})$/i.exec(String(req.get('authorization') || ''));
-    if (!match) return false;
-    const given = Buffer.from(match[1]);
-    if (ADMIN_TOKEN) {
-        const expected = Buffer.from(ADMIN_TOKEN);
-        if (given.length === expected.length && crypto.timingSafeEqual(given, expected)) return true;
-    }
-    const digest = crypto.createHash('sha256').update(given).digest();
-    let known = false;
-    for (const hash of ADMIN_HASHES) known = crypto.timingSafeEqual(digest, hash) || known;
-    return known;
-}
 
 /* ------------------------------------------------------------------ *
  * Files
@@ -60,10 +26,14 @@ const songsPath = path.join(dataDir, 'songs.json');
 const scoresDir = path.join(dataDir, 'scores');
 fs.mkdirSync(scoresDir, { recursive: true });
 
-app.use((req, res, next) => {
-    res.set('X-Content-Type-Options', 'nosniff');
-    next();
+// Admins mark songs as checked, replace a tab and delete songs.
+const auth = createAuth({
+    file: path.join(dataDir, 'admin.json'),
+    tokensFile: process.env.GITARPLK_ADMIN_TOKENS || path.join(__dirname, 'config', 'admin-tokens.json'),
+    extraToken: process.env.ADMIN_TOKEN,
 });
+
+app.use(securityHeaders(fs.readFileSync(path.join(__dirname, 'site', 'layout.html'), 'utf8')));
 
 // The code is ES modules loaded one by one. Cloudflare's browser TTL rewrites
 // Cache-Control on .js/.css to 4 hours, so after a deploy a browser could mix
@@ -131,12 +101,21 @@ const upload = multer({
     },
 }).single('score');
 
-/** A mistake the visitor can fix: shown to them as it is. */
-class UserError extends Error {
-    constructor(message, status = 400) {
-        super(message);
-        this.status = status;
-    }
+// What a visitor may add before an admin looks: enough for a person with a
+// folder of tabs, not for a program that wants to fill the disk.
+const uploads = { visitor: new Limiter({ max: 10, minutes: 60 }), all: new Limiter({ max: 60, minutes: 60 }) };
+const MAX_UNCHECKED = 100;
+
+/** Runs before an upload is taken in, so that a refused one is never written. */
+function mayPublish(req, res, next) {
+    if (auth.adminOf(req)) return next();
+    const visitor = visitorOf(req);
+    const wait = Math.max(uploads.visitor.wait(visitor), uploads.all.wait('all'));
+    if (wait) return next(new UserError(`That is a lot of songs at once. Try again in ${Math.ceil(wait / 60)} min.`, 429, wait));
+    if (readSongs().filter((s) => s.status === 'pending').length >= MAX_UNCHECKED) return next(new UserError('Too many new songs are waiting to be checked. Try again in a few days.', 503));
+    uploads.visitor.add(visitor);
+    uploads.all.add('all');
+    return next();
 }
 
 /** Songs with a tab. Very old records had none; they are not shown. */
@@ -172,8 +151,8 @@ function findSong(songs, id) {
     return song;
 }
 
-function needAdmin(req) {
-    if (!isAdmin(req)) throw new UserError('Only an admin can do this', 403);
+function needAdmin(req, res, next) {
+    next(auth.adminOf(req) ? undefined : new UserError('Only an admin can do this', 403));
 }
 
 /** Reads the uploaded score, so that nothing unplayable gets published. */
@@ -189,20 +168,27 @@ async function readUpload(file) {
 /** JSON route: UserErrors go to the visitor, an unused upload is removed. */
 const api = (handler) => async (req, res) => {
     try {
-        const { status = 200, body } = await handler(req);
+        const { status = 200, body } = await handler(req, res);
         res.status(status).set('Cache-Control', 'no-store').json(body);
     } catch (err) {
         if (req.file) removeScore(req.file.filename);
-        if (!(err instanceof UserError)) console.error(err);
-        res.status(err.status || 500).json({ error: err instanceof UserError ? err.message : 'Something broke on the server. Try again.' });
+        if (err instanceof UserError) return refuse(res, err);
+        console.error(err);
+        res.status(500).json({ error: 'Something broke on the server. Try again.' });
     }
+    return undefined;
 };
+
+function refuse(res, err) {
+    if (err.retryAfter) res.set('Retry-After', String(err.retryAfter));
+    res.status(err.status).set('Cache-Control', 'no-store').json({ error: err.message });
+}
 
 app.get('/api/songs', api(() => ({ body: listSongs() })));
 app.get('/api/songs/:id', api((req) => ({ body: findSong(listSongs(), req.params.id) })));
 
 /** Publishes a tab: multipart/form-data with title, artist and the file `score`. */
-app.post('/api/songs', upload, api(async (req) => {
+app.post('/api/songs', mayPublish, upload, api(async (req) => {
     const { title, artist } = { title: text(req.body.title), artist: text(req.body.artist) };
     if (!title || !artist) throw new UserError('Fill in the song title and the artist');
     if (!req.file) throw new UserError('Attach the tab as a file (field "score")');
@@ -212,7 +198,7 @@ app.post('/api/songs', upload, api(async (req) => {
         id: songs.reduce((max, s) => Math.max(max, s.id), 0) + 1,
         title,
         artist,
-        status: isAdmin(req) ? 'approved' : 'pending',
+        status: auth.adminOf(req) ? 'approved' : 'pending',
         added: new Date().toISOString().slice(0, 10),
         ...facts,
     };
@@ -220,12 +206,8 @@ app.post('/api/songs', upload, api(async (req) => {
     return { status: 201, body: song };
 }));
 
-/** Tells a browser whether the token it keeps is an admin's. */
-app.get('/api/admin', api((req) => ({ body: { admin: isAdmin(req) } })));
-
 /** Marks a visitor's song as checked. */
-app.post('/api/songs/:id/approve', api((req) => {
-    needAdmin(req);
+app.post('/api/songs/:id/approve', needAdmin, api((req) => {
     const songs = readSongs();
     const song = findSong(songs, req.params.id);
     song.status = 'approved';
@@ -234,8 +216,7 @@ app.post('/api/songs/:id/approve', api((req) => {
 }));
 
 /** Puts another file in place of a song's tab. */
-app.post('/api/songs/:id/score', upload, api(async (req) => {
-    needAdmin(req);
+app.post('/api/songs/:id/score', needAdmin, upload, api(async (req) => {
     if (!req.file) throw new UserError('Attach the tab as a file (field "score")');
     const facts = await readUpload(req.file);
     const songs = readSongs();
@@ -248,8 +229,7 @@ app.post('/api/songs/:id/score', upload, api(async (req) => {
 }));
 
 /** Deletes a song and its file. */
-app.delete('/api/songs/:id', api((req) => {
-    needAdmin(req);
+app.delete('/api/songs/:id', needAdmin, api((req) => {
     const songs = readSongs();
     const song = findSong(songs, req.params.id);
     writeSongs(songs.filter((s) => s !== song));
@@ -258,18 +238,41 @@ app.delete('/api/songs/:id', api((req) => {
 }));
 
 /* ------------------------------------------------------------------ *
+ * Admins (see site/auth.js)
+ * ------------------------------------------------------------------ */
+
+const json = express.json({ limit: '4kb' });
+
+app.get('/api/admin', api((req) => ({ body: { admin: Boolean(auth.adminOf(req)) } })));
+
+/** Signs in with { name, password }. */
+app.post('/api/admin/session', json, api(async (req, res) => {
+    await auth.signIn(req, res, visitorOf(req));
+    return { status: 201, body: { admin: true } };
+}));
+
+/** Signs out here, or with ?everywhere=1 on every device. */
+app.delete('/api/admin/session', needAdmin, api((req, res) => {
+    auth.signOut(req, res, { everywhere: req.query.everywhere === '1' });
+    return { body: { admin: false } };
+}));
+
+/** Sets { name, password, page }; a browser also has to send the `current` password. */
+app.put('/api/admin/login', needAdmin, json, api(async (req, res) => ({ body: await auth.setLogin(req, res, visitorOf(req)) })));
+
+/* ------------------------------------------------------------------ *
  * Pages (server-rendered, see site/render.js)
  * ------------------------------------------------------------------ */
 
 let site = null;
 
-/** Wraps a page handler: HTML, revalidated on every load. */
+/** Wraps a page handler: HTML, revalidated on every load; an admin's is not kept at all. */
 const page = (render) => async (req, res, next) => {
     try {
         const html = await render(req, res);
         if (html === undefined) return; // the handler answered (redirect)
         if (html === null) return next();
-        res.set('Cache-Control', 'no-cache').type('html').send(html);
+        res.set('Cache-Control', auth.adminOf(req) ? 'private, no-store' : 'no-cache').type('html').send(html);
     } catch (err) {
         next(err);
     }
@@ -280,7 +283,6 @@ app.get('/', page((req) => site.renderHome(req)));
 app.get('/new', page((req) => site.renderNew(req)));
 app.get('/artist/:slug', page((req) => site.renderArtist(req, req.params.slug)));
 app.get('/how-to-read-tabs', page((req) => site.renderGuide(req)));
-app.get('/admin', page((req) => site.renderAdmin(req)));
 
 app.get('/tab/:slug', page((req, res) => {
     const id = site.slug.songIdFromPath(`/tab/${req.params.slug}`);
@@ -289,7 +291,7 @@ app.get('/tab/:slug', page((req, res) => {
     // One address per song: old or mistyped words redirect to the real one.
     const canonical = site.slug.songPath(song);
     if (req.path !== canonical) return res.redirect(301, canonical) && undefined;
-    return site.renderSong(req, song);
+    return site.renderSong(req, song, { admin: Boolean(auth.adminOf(req)) });
 }));
 
 app.get('/sitemap.xml', async (req, res, next) => {
@@ -301,16 +303,26 @@ app.get('/sitemap.xml', async (req, res, next) => {
 });
 app.get('/robots.txt', (req, res) => res.type('text/plain').send(site.robots(req)));
 
+// The sign-in page. Nothing links to it, robots.txt does not name it, and any
+// other word gets the same 404 as every address that is not there.
+app.get('/:word', page((req, res) => {
+    if (!auth.isSignInPage(req.params.word)) return null;
+    res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Referrer-Policy': 'no-referrer' });
+    return site.renderSignIn(req, { admin: Boolean(auth.adminOf(req)), name: auth.name() });
+}));
+
 // Anything else: a real 404 (JSON for the API, a page for people).
 app.use((req, res) => {
     if (req.path.startsWith('/api/')) return res.status(404).json({ error: 'Not found' });
     res.status(404).set('Cache-Control', 'no-cache').type('html').send(site.renderNotFound(req));
 });
 
-// Refused uploads (wrong extension, too large) and unexpected errors.
+// Refused requests (not an admin, wrong extension, too large) and unexpected errors.
 app.use((err, req, res, next) => {
-    if (err instanceof UserError) return res.status(err.status).json({ error: err.message });
+    if (err instanceof UserError) return refuse(res, err);
     if (err instanceof multer.MulterError) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'The file is larger than 15 MB' : 'The upload was not understood' });
+    // Express itself refuses broken addresses and bodies: not our failure.
+    if (err.status >= 400 && err.status < 500) return res.status(err.status).json({ error: 'The request was not understood' });
     console.error(err);
     if (res.headersSent) return next(err);
     if (req.path.startsWith('/api/')) return res.status(500).json({ error: 'Something broke on the server. Try again.' });

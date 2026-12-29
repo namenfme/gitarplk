@@ -165,7 +165,7 @@ export async function readZip(bytes, filter = () => true) {
     const name = decodeText(bytes.subarray(p + 46, p + 46 + nameLen));
     p += 46 + nameLen + extraLen + commentLen;
 
-    if (!filter(name)) continue;
+    if (!filter(name) || files.has(name)) continue; // the same name twice: unpack it once
     const lNameLen = view.getUint16(localOffset + 26, true);
     const lExtraLen = view.getUint16(localOffset + 28, true);
     const start = localOffset + 30 + lNameLen + lExtraLen;
@@ -220,12 +220,14 @@ function unescapeXml(text) {
 
 /**
  * Parses XML into { name, attrs, children, text } nodes. Enough for GPIF:
- * elements, attributes, text, CDATA; skips comments, PIs and doctype.
+ * elements, attributes, text, CDATA; skips comments, PIs and doctype. One of
+ * those without an end takes the rest of the file with it: were it skipped as
+ * text, a file full of them would be read to its end once for each.
  */
 export function parseXml(source) {
   const root = { name: '#root', attrs: {}, children: [], text: '' };
   const stack = [root];
-  const re = /<!\[CDATA\[([\s\S]*?)\]\]>|<!--[\s\S]*?-->|<\?[\s\S]*?\?>|<!DOCTYPE[^>]*>|<\/\s*([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
+  const re = /<!\[CDATA\[([\s\S]*?)(?:\]\]>|$)|<!--[\s\S]*?(?:-->|$)|<\?[\s\S]*?(?:\?>|$)|<!DOCTYPE[^>]*(?:>|$)|<\/\s*([\w:.-]+)\s*>|<([\w:.-]+)((?:\s+[\w:.-]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>|([^<]+)/g;
   const attrRe = /([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
   let m;
   while ((m = re.exec(source))) {

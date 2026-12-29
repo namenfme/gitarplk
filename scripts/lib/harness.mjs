@@ -89,6 +89,17 @@ export async function startServer({ env = {} } = {}) {
   return { base, admin: { Authorization: `Bearer ${token}` }, token, dataDir: path.join(dir, 'data'), stop };
 }
 
+/** Cloudflare names every visitor's address; each has a limit of their own. */
+export const visitor = () => ({ 'CF-Connecting-IP': `10.${[0, 0, 0].map(() => crypto.randomInt(256)).join('.')}` });
+
+/** Gives the site an admin with a name and a password, and its sign-in page an address. */
+export async function setLogin(server, login = {}) {
+  const wanted = { name: 'admin', password: `test-${crypto.randomBytes(9).toString('base64url')}`, page: 'stage-door', ...login };
+  const res = await fetch(`${server.base}/api/admin/login`, { method: 'PUT', headers: { ...server.admin, 'Content-Type': 'application/json' }, body: JSON.stringify(wanted) });
+  if (!res.ok) throw new Error(`The login could not be set: ${await res.text()}`);
+  return wanted;
+}
+
 /** Publishes a tab the way the New tab page does. `score`: bytes or a serialized song. */
 export async function publish(base, { title, artist = 'GITARPLK Test Harness', score = timingScore(), name }, headers = {}) {
   const form = new FormData();
@@ -96,7 +107,7 @@ export async function publish(base, { title, artist = 'GITARPLK Test Harness', s
   form.append('artist', artist);
   const bytes = Buffer.isBuffer(score) ? score : JSON.stringify(score);
   if (score) form.append('score', new Blob([bytes]), name || 'tab.json');
-  const res = await fetch(`${base}/api/songs`, { method: 'POST', body: form, headers });
+  const res = await fetch(`${base}/api/songs`, { method: 'POST', body: form, headers: { ...(process.env.BASE ? {} : visitor()), ...headers } });
   return { status: res.status, body: await res.json().catch(() => ({})) };
 }
 

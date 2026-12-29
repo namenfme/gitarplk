@@ -1,4 +1,4 @@
-FROM node:20-alpine
+FROM node:26-alpine
 
 WORKDIR /app
 
@@ -9,6 +9,7 @@ COPY server.js ./
 COPY config ./config
 COPY site ./site
 COPY public ./public
+RUN mkdir data
 
 EXPOSE 3000
 

@@ -146,7 +146,11 @@ export class Dock {
       const { section } = song.masterBars[bar.masterIndex];
       if (section) this.sections.push({ name: section, time: bar.time });
     }
-    $('tl-marks').innerHTML = this.sections.filter((s) => s.time > 0).map((s) => `<i style="left:${((s.time / player.duration) * 100).toFixed(3)}%"></i>`).join('');
+    $('tl-marks').replaceChildren(...this.sections.filter((s) => s.time > 0).map((s) => {
+      const mark = document.createElement('i');
+      mark.style.left = `${((s.time / player.duration) * 100).toFixed(3)}%`;
+      return mark;
+    }));
     this.tracks.render();
     this._part();
   }

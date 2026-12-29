@@ -3,7 +3,24 @@ services:
     build: ./src
     image: gitarplk:latest
     restart: unless-stopped
+    environment:
+      # What links and the sitemap name as the address of the site. Without it
+      # they would repeat whatever host name a request claims.
+      SITE_URL: https://gitarplk.forfog.com
     ports:
       - "127.0.0.1:3001:3000"
     volumes:
       - ./data:/app/data
+    # Should somebody ever get into the app: nothing but data/ can be written,
+    # and there are no rights to go further.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE # data/ may belong to the user who deploys
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 200
+    mem_limit: 1g

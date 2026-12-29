@@ -1,86 +1,68 @@
 /**
- * The admin token of this device.
- *
- * scripts/admin-token.mjs makes one token per device; it is pasted once at
- * /admin and kept in this browser's localStorage. Admin requests send it as
- * "Authorization: Bearer <token>", and the server checks it on every request,
- * so a token taken off the server's list stops working at the next deploy.
+ * Admins in the browser. Nothing secret is here: the session is in a cookie
+ * that scripts cannot read, the server tells a page whether its visitor is an
+ * admin, and checks every request itself (site/auth.js).
  */
-const KEY = 'gitarplk.adminToken';
 
-export function adminToken() {
+/** Goes with requests that change something. Other sites cannot add it, so they cannot use an admin's cookie. */
+export const ownHeaders = { 'X-Gitarplk': '1' };
+
+/** Asks the site's API; a refusal becomes an error with the server's words. */
+export async function request(url, { headers, ...options } = {}) {
+  const response = await fetch(url, { ...options, headers: { ...ownHeaders, ...headers } });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || `The server answered ${response.status}`);
+  return body;
+}
+
+const $ = (id) => document.getElementById(id);
+
+/** Sends the fields of a form as JSON. */
+const submit = (url, method, form) => request(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(form))) });
+
+/** Wires the sign-in page: the form, or the buttons of an admin who is in. */
+export function initSignInPage() {
   try {
-    return localStorage.getItem(KEY) || '';
+    localStorage.removeItem('gitarplk.adminToken'); // where device tokens were kept before there were sessions
   } catch {
-    return '';
-  }
-}
-
-/** Headers for a request that needs admin rights (empty without a token). */
-export function adminHeaders() {
-  const token = adminToken();
-  return token ? { Authorization: `Bearer ${token}` } : {};
-}
-
-/** True when the server takes `token` as an admin token of this site. */
-export async function checkAdminToken(token = adminToken()) {
-  if (!token) return false;
-  const response = await fetch('/api/admin', { headers: { Authorization: `Bearer ${token}` }, cache: 'no-store' });
-  if (!response.ok) throw new Error(`Admin check failed (${response.status})`);
-  return (await response.json()).admin === true;
-}
-
-/** Wires the sign-in form on /admin. */
-export async function initAdminPage() {
-  const form = document.getElementById('admin-form');
-  const input = document.getElementById('admin-token');
-  const submit = form.querySelector('button[type="submit"]');
-  const intro = document.getElementById('admin-intro');
-  const signedIn = document.getElementById('admin-signed-in');
-  const error = document.getElementById('admin-error');
-
-  const show = (admin) => {
-    intro.hidden = admin;
-    form.hidden = admin;
-    signedIn.hidden = !admin;
-  };
-  const fail = (message) => {
-    error.textContent = message;
-    error.hidden = !message;
-  };
-
-  if (adminToken()) {
-    const admin = await checkAdminToken().catch(() => null);
-    if (admin === false) {
-      localStorage.removeItem(KEY);
-      fail('The token saved on this device is no longer accepted. Paste a new one.');
-    }
-    show(admin === true);
+    /* private mode */
   }
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    const token = input.value.trim();
-    fail('');
-    submit.disabled = true;
-    try {
-      if (!(await checkAdminToken(token))) {
-        fail('This is not an admin token for this site. Check that you pasted all of it.');
-        return;
+  const on = (id, type, run) => {
+    const element = $(id);
+    if (!element) return;
+    const button = element.querySelector('[type="submit"]') || element;
+    element.addEventListener(type, async (event) => {
+      event.preventDefault();
+      $('sign-in-error').hidden = true;
+      button.disabled = true;
+      try {
+        await run(element);
+      } catch (error) {
+        $('sign-in-error').textContent = error instanceof TypeError ? 'The server did not answer. Check your connection and try again.' : error.message;
+        $('sign-in-error').hidden = false;
+        button.disabled = false;
       }
-      localStorage.setItem(KEY, token);
-      input.value = '';
-      show(true);
-    } catch {
-      fail('The server did not answer. Check your connection and try again.');
-    } finally {
-      submit.disabled = false;
-    }
-  });
+    });
+  };
 
-  document.getElementById('admin-sign-out').addEventListener('click', () => {
-    localStorage.removeItem(KEY);
-    show(false);
-    input.focus();
+  on('sign-in', 'submit', async (form) => {
+    await submit('/api/admin/session', 'POST', form);
+    location.reload();
+  });
+  on('sign-out', 'click', async () => {
+    await request('/api/admin/session', { method: 'DELETE' });
+    location.reload();
+  });
+  on('sign-out-all', 'click', async () => {
+    await request('/api/admin/session?everywhere=1', { method: 'DELETE' });
+    location.reload();
+  });
+  on('change-password', 'submit', async (form) => {
+    await submit('/api/admin/login', 'PUT', form);
+    form.reset();
+    form.querySelector('[type="submit"]').disabled = false;
+    const { toast } = await import('./toast.js');
+    toast('The password is changed. Every other device is signed out.');
   });
 }

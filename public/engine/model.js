@@ -25,6 +25,22 @@ export const WHOLE = QUARTER * 4;
 export const DURATIONS = [1, 2, 4, 8, 16, 32, 64];
 export const FORMAT_VERSION = 2;
 
+/**
+ * Bars, beats and notes of all parts together that a score may have. Long
+ * real ones have 20 000. Files refer to a bar or a beat by number, so a
+ * crafted one of a kilobyte can ask for billions.
+ */
+export const MAX_EVENTS = 250000;
+
+/** Counts them while a file is read: call it with how many were added. */
+export function createBudget(limit = MAX_EVENTS) {
+  let left = limit;
+  return (count) => {
+    left -= count;
+    if (left < 0) throw new Error('This tab is too long');
+  };
+}
+
 /** Standard tuning, high → low: E4 B3 G3 D3 A2 E2. */
 export const STANDARD_TUNING = [64, 59, 55, 50, 45, 40];
 
@@ -498,6 +514,7 @@ export function deserializeSong(data) {
   if (!data.tracks.length) throw new Error('Score has no tracks');
 
   const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d);
+  const spend = createBudget();
 
   const song = createSong({
     title: String(data.title || ''),
@@ -515,7 +532,7 @@ export function deserializeSong(data) {
       repeatCount: num(mb.repeatCount, 0, 32, 0),
       alternateEndings: num(mb.alternateEndings, 0, 255, 0),
       tempoChanges: Array.isArray(mb.tempoChanges)
-        ? mb.tempoChanges.map((t) => ({ position: num(t.position, 0, 1, 0), bpm: num(t.bpm, 20, 400, 120) }))
+        ? mb.tempoChanges.slice(0, 64).map((t) => ({ position: num(t.position, 0, 1, 0), bpm: num(t.bpm, 20, 400, 120) }))
         : [],
       section: String(mb.section || '').slice(0, 80),
     })
@@ -541,6 +558,7 @@ export function deserializeSong(data) {
             .slice(0, 16)
             .map((n) => cleanNote(n, track))
             .filter(Boolean);
+          spend(1 + notes.length);
           return createBeat({
             duration: DURATIONS.includes(Number(b.duration)) ? Number(b.duration) : 4,
             dots: num(b.dots, 0, 2, 0),

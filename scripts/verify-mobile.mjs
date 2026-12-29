@@ -10,7 +10,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium, devices, webkit } from 'playwright';
-import { BROWSER_ARGS, FIXTURES, createChecks, publish, startServer, timingScore } from './lib/harness.mjs';
+import { BROWSER_ARGS, FIXTURES, createChecks, publish, setLogin, startServer, timingScore } from './lib/harness.mjs';
 import { hear, ink, newPage, overflow, pace, place, state, until } from './lib/browser.mjs';
 
 const { check, summary } = createChecks();
@@ -74,7 +74,7 @@ async function fingers(page) {
   };
 }
 
-async function story(name, { base, page }) {
+async function story(name, { base, page, admin }) {
   const say = (what, ok, detail) => check(`${name}: ${what}`, ok, detail);
   const fits = async (what) => {
     const [wide, problems] = [await overflow(page), await audit(page)];
@@ -83,10 +83,18 @@ async function story(name, { base, page }) {
   const { body: long } = await publish(base, { title: 'A Song With a Name Long Enough to Need Two Lines', artist: 'The Long Winded Orchestra', score: timingScore({ bpm: 120, bars: 24 }) });
   const { body: many } = await publish(base, { title: 'Many Parts', score: fs.readFileSync(path.join(FIXTURES, 'gp5-layout-configuration-multi-track-all.gp5')), name: 'x.gp5' });
 
-  for (const [url, what] of [['/', 'the home page'], ['/how-to-read-tabs', 'the guide'], ['/admin', 'the sign-in page']]) {
+  const login = await setLogin({ base, admin });
+  for (const [url, what] of [['/', 'the home page'], ['/how-to-read-tabs', 'the guide'], [`/${login.page}`, 'the sign-in page']]) {
     await page.goto(url);
     await fits(what);
   }
+  await page.fill('#sign-in [name="name"]', login.name);
+  await page.fill('#sign-in [name="password"]', login.password);
+  await page.tap('#sign-in [type="submit"]');
+  await page.locator('#sign-out').waitFor();
+  await fits('the page of an admin');
+  await page.tap('#sign-out');
+  await page.locator('#sign-in').waitFor();
 
   await page.goto(`/tab/${long.id}`);
   await until(page, 'ready');

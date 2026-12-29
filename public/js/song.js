@@ -4,10 +4,10 @@ import { initTheme } from './theme.js';
 import { createStage } from './stage.js';
 import { toast } from './toast.js';
 import { loadScore, readScoreFile } from './score.js';
-import { adminToken, adminHeaders, checkAdminToken } from './admin.js';
+import { request } from './admin.js';
 
 initTheme(document.getElementById('btn-theme'));
-const { song } = JSON.parse(document.getElementById('page-data').textContent);
+const { song, admin } = JSON.parse(document.getElementById('page-data').textContent);
 const status = document.getElementById('song-status');
 const { player } = createStage();
 
@@ -27,13 +27,6 @@ open(song.source);
 
 const $ = (id) => document.getElementById(id);
 
-async function request(url, options) {
-  const response = await fetch(url, { ...options, headers: adminHeaders() });
-  const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(body.error || `The server answered ${response.status}`);
-  return body;
-}
-
 /** Runs an admin action from a button; a refusal shows next to the buttons. */
 function action(button, run) {
   return async () => {
@@ -50,8 +43,7 @@ function action(button, run) {
   };
 }
 
-async function showAdminTools() {
-  if (!adminToken() || !(await checkAdminToken().catch(() => false))) return;
+function showAdminTools() {
   $('admin-tools').hidden = false;
   $('btn-approve').hidden = song.status === 'approved';
   $('btn-approve').addEventListener('click', action($('btn-approve'), async () => {
@@ -76,4 +68,4 @@ async function showAdminTools() {
     location.href = '/';
   }));
 }
-showAdminTools();
+if (admin) showAdminTools();

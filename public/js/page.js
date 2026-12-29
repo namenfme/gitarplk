@@ -2,4 +2,4 @@
 import { initTheme } from './theme.js';
 
 initTheme(document.getElementById('btn-theme'));
-if (document.getElementById('admin-form')) import('./admin.js').then((admin) => admin.initAdminPage());
+if (document.getElementById('sign-in-error')) import('./admin.js').then((admin) => admin.initSignInPage());

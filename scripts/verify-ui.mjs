@@ -10,7 +10,7 @@
  */
 import path from 'node:path';
 import * as playwright from 'playwright';
-import { BROWSER_ARGS, FIXTURES, createChecks, publish, startServer, timingScore } from './lib/harness.mjs';
+import { BROWSER_ARGS, FIXTURES, createChecks, publish, setLogin, startServer, timingScore } from './lib/harness.mjs';
 import { drop, hear, ink, newPage, overflow, pace, place, state, until } from './lib/browser.mjs';
 
 const { check, summary } = createChecks();
@@ -299,22 +299,25 @@ const stories = {
     check('editor: and it plays', (await hear(page)) > SOUND);
   },
 
-  /** Sign-in and the three buttons under a song. */
-  async admin({ base, page, token, admin }) {
+  /** Sign-in, the three buttons under a song, a new password. */
+  async admin({ base, page, admin }) {
+    const login = await setLogin({ base, admin });
     const { body } = await publish(base, { title: 'By a Visitor' });
     const address = `/tab/${body.id}`;
     await page.goto(address);
     await until(page, 'ready');
     check('admin: visitors see no admin buttons', await page.locator('#admin-tools').isHidden());
-    await page.goto('/admin');
-    await page.fill('#admin-token', 'gpk_wrong');
-    await page.click('#admin-form [type="submit"]');
-    await page.locator('#admin-error').waitFor();
-    check('admin: a wrong token is refused', /not an admin token/.test(await page.locator('#admin-error').textContent()));
-    await page.fill('#admin-token', token);
-    await page.click('#admin-form [type="submit"]');
-    await page.locator('#admin-signed-in').waitFor();
-    check('admin: the right one signs in', await page.locator('#admin-form').isHidden());
+    await page.goto(`/${login.page}`);
+    await page.fill('#sign-in [name="name"]', login.name);
+    await page.fill('#sign-in [name="password"]', 'not the password');
+    await page.click('#sign-in [type="submit"]');
+    await page.locator('#sign-in-error').waitFor();
+    check('admin: a wrong password is refused', /is wrong/.test(await page.locator('#sign-in-error').textContent()));
+    page.errors = page.errors.filter((text) => !/401/.test(text)); // browsers report the refusal
+    await page.fill('#sign-in [name="password"]', login.password);
+    await page.click('#sign-in [type="submit"]');
+    await page.getByRole('heading', { name: 'You are signed in' }).waitFor();
+    check('admin: scripts cannot read the session', !(await page.evaluate(() => document.cookie + JSON.stringify(localStorage))).includes('gitarplk='));
 
     await page.goto(address);
     await page.click('#btn-approve');
@@ -332,10 +335,24 @@ const stories = {
     const own = await publish(base, { title: 'By the Admin' }, admin);
     await page.goto(`/tab/${own.body.id}`);
     check("admin: an admin's song needs no check", (await page.locator('#pending').count()) === 0);
+
+    await page.goto(`/${login.page}`);
+    await page.fill('#change-password [name="current"]', login.password);
+    await page.fill('#change-password [name="password"]', 'a brand new password');
+    await page.click('#change-password [type="submit"]');
+    await page.locator('.toast').waitFor();
+    await page.goto(`/tab/${own.body.id}`);
+    check('admin: a new password, and this browser stays signed in', await page.locator('#admin-tools').isVisible());
+    await page.goto(`/${login.page}`);
+    await page.click('#sign-out');
+    await page.locator('#sign-in').waitFor();
+    await page.goto(`/tab/${own.body.id}`);
+    check('admin: signed out, the buttons are gone', await page.locator('#admin-tools').isHidden());
   },
 
   /** The guide's examples, and no page wider than its window. */
-  async guide({ base, page }) {
+  async guide({ base, page, admin }) {
+    const { page: door } = await setLogin({ base, admin });
     await page.goto('/how-to-read-tabs');
     const [first, second] = await page.locator('.example .round').all();
     await first.click();
@@ -347,7 +364,7 @@ const stories = {
     for (const width of [1920, 1280, 1024, 768]) {
       await page.setViewportSize({ width, height: 800 });
       const wide = [];
-      for (const url of ['/', '/new', '/how-to-read-tabs', '/admin', `/tab/${body.id}`, '/nothing-here']) {
+      for (const url of ['/', '/new', '/how-to-read-tabs', `/${door}`, `/tab/${body.id}`, '/nothing-here']) {
         await page.goto(url);
         if ((await overflow(page)) > 0) wide.push(`${url} by ${await overflow(page)} px`);
       }

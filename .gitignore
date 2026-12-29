@@ -1,5 +1,6 @@
 node_modules/
 data/scores/
+data/admin.json
 scripts/screenshot*.png
 *.log
 .DS_Store

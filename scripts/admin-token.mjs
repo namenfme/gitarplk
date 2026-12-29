@@ -11,8 +11,10 @@
  *
  * Only the token's SHA-256 is written, to config/admin-tokens.json. A hash
  * of 256 random bits cannot be turned back into the token, so that file is
- * safe in a public repository. Commit and deploy it, then sign in at /admin
- * on the device. To take a device's rights away, delete its entry and deploy.
+ * safe in a public repository. Commit and deploy it. The token then signs the
+ * requests of scripts (see admin-login.mjs), and it is taken on the sign-in
+ * page in place of the password. To take a device's rights away, delete its
+ * entry and deploy.
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -64,4 +66,4 @@ if (kept) console.log(`Saved in the login keychain: security find-generic-passwo
 list.tokens.push({ device, sha256, created: new Date().toISOString().slice(0, 10) });
 fs.mkdirSync(path.dirname(FILE), { recursive: true });
 fs.writeFileSync(FILE, `${JSON.stringify({ about: list.about, tokens: list.tokens }, null, 2)}\n`);
-console.log(`Added to config/admin-tokens.json. Deploy it, then sign in at /admin on ${device}.`);
+console.log(`Added to config/admin-tokens.json. Deploy it, and the token of ${device} works.`);

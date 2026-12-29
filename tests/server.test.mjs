@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { startServer, publish, timingScore, fixture } from '../scripts/lib/harness.mjs';
+import { startServer, setLogin, publish, timingScore, fixture } from '../scripts/lib/harness.mjs';
 
 delete process.env.BASE;
 let server;
@@ -156,18 +156,16 @@ test('names of songs cannot break out of the page', async () => {
   }
 });
 
-test('the pages work, and the sign-in page stays out of search', async () => {
-  for (const url of ['/new', '/how-to-read-tabs', '/admin']) assert.equal((await get(url)).status, 200, url);
+test('the pages work', async () => {
+  for (const url of ['/new', '/how-to-read-tabs']) assert.equal((await get(url)).status, 200, url);
   assert.equal((await get('/no-such-page')).status, 404);
   assert.equal((await call('GET', '/api/nothing')).status, 404);
-  assert.match((await get('/admin')).text, /<meta name="robots" content="noindex/);
-  assert.match((await get('/robots.txt')).text, /^Disallow: \/admin$/m);
-  assert.doesNotMatch((await get('/sitemap.xml')).text, /\/admin/);
 });
 
 test('every template placeholder is filled, and every file a page asks for exists', async () => {
   const song = (await call('GET', '/api/songs')).body[0];
-  const pages = await Promise.all(['/', '/new', '/how-to-read-tabs', '/admin', '/no-such-page', `/tab/${song.id}`].map(async (url) => {
+  const { page: door } = await setLogin(server);
+  const pages = await Promise.all(['/', '/new', '/how-to-read-tabs', `/${door}`, '/no-such-page', `/tab/${song.id}`].map(async (url) => {
     const page = await get(url);
     return page.status === 301 ? get(page.headers.get('location')) : page;
   }));

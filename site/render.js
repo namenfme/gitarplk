@@ -7,7 +7,7 @@
  *   /artist/<words>           an artist's songs
  *   /new                      open a Guitar Pro file or write a tab, publish it
  *   /how-to-read-tabs         a guide to reading tab and drum notation
- *   /admin                    sign-in of the site's admins
+ *   (kept secret)             sign-in of the site's admins, see auth.js
  *   /sitemap.xml, /robots.txt
  *
  * Every page is layout.html with something in the middle and one script from
@@ -17,8 +17,9 @@
 
 const fs = require('fs');
 const path = require('path');
+const { createReader } = require('./scores');
 
-const MODEL_CACHE_SIZE = 40;
+const WORDS_KEPT = 300; // songs whose page text stays in memory
 
 /**
  * @param {object} options
@@ -29,13 +30,7 @@ const MODEL_CACHE_SIZE = 40;
  */
 async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
   const load = (rel) => import(path.join(publicDir, rel));
-  const [slug, page, model, parser, instruments] = await Promise.all([
-    load('js/slug.js'),
-    load('js/song-page.js'),
-    load('engine/model.js'),
-    load('engine/parser-gp.js'),
-    load('engine/instruments.js'),
-  ]);
+  const [slug, page] = await Promise.all([load('js/slug.js'), load('js/song-page.js')]);
   const { escapeHtml: e } = page;
 
   const read = (name) => fs.readFileSync(path.join(__dirname, name), 'utf8');
@@ -47,34 +42,27 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
 
   /* ---------------- Scores ---------------- */
 
-  /** Reads a stored score: { format: 'gp' | 'gplk', file }. */
-  async function readScore({ format, file }) {
-    const bytes = await fs.promises.readFile(path.join(scoresDir, path.basename(file)));
-    const song = format === 'gplk'
-      ? model.deserializeSong(JSON.parse(bytes.toString('utf8')))
-      : await parser.parseGuitarPro(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.length));
-    if (!song.tracks.length || !song.masterBars.length) throw new Error('there are no notes in it');
-    return song;
-  }
+  // New files and pages wait in lines of their own: a bad upload holds up
+  // other uploads for some seconds, but never the pages.
+  const readNew = createReader({ publicDir, scoresDir });
+  const readStored = createReader({ publicDir, scoresDir });
 
-  const models = new Map(); // stored file → Promise<model | null>
-  function songModel(song) {
+  const kept = new Map(); // stored file → Promise<{ description, about } | null>
+  function songWords(song) {
     const { file } = song.source;
-    if (!models.has(file)) {
-      if (models.size >= MODEL_CACHE_SIZE) models.delete(models.keys().next().value);
-      models.set(file, readScore(song.source).catch((error) => {
+    if (!kept.has(file)) {
+      if (kept.size >= WORDS_KEPT) kept.delete(kept.keys().next().value);
+      kept.set(file, readStored(song.source, song).then(({ words }) => words, (error) => {
         console.warn(`Could not read the score of song ${song.id}: ${error.message}`);
+        setTimeout(() => kept.delete(file), 60 * 1000).unref(); // perhaps the server was busy: try again later
         return null;
       }));
     }
-    return models.get(file);
+    return kept.get(file);
   }
 
   /** What a new song's record says about its score. */
-  async function describeScore(source) {
-    const score = await readScore(source);
-    return { ...page.factsOf(score, instruments.defaultTrack(score)), album: String(score.album || '').trim().slice(0, 120) };
-  }
+  const describeScore = async (source) => (await readNew(source)).facts;
 
   /* ---------------- Shared pieces ---------------- */
 
@@ -193,21 +181,20 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
     });
   }
 
-  async function renderSong(req, song) {
-    const score = await songModel(song);
-    const show = score ? instruments.defaultTrack(score) : 0;
+  async function renderSong(req, song, { admin = false } = {}) {
+    const words = await songWords(song);
     const title = page.songTitle(song);
-    const description = page.songDescription(song, score);
+    const description = words ? words.description : page.songDescription(song, null);
     const pagePath = slug.songPath(song);
     return render(req, {
       path: pagePath,
       title,
       description,
-      index: Boolean(score),
+      index: Boolean(words),
       type: 'music.song',
       script: 'song',
       bodyClass: 'has-dock',
-      data: { view: 'song', song: { id: song.id, title: song.title, artist: song.artist, status: song.status, source: song.source } },
+      data: { view: 'song', admin, song: { id: song.id, title: song.title, artist: song.artist, status: song.status, source: song.source } },
       jsonLd: [
         breadcrumbs(req, [['Tabs', '/'], [song.artist, slug.artistPath(song.artist)], [song.title, pagePath]]),
         {
@@ -224,7 +211,7 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
         songTitle: e(song.title),
         songBy: `<a href="${e(slug.artistPath(song.artist))}">${e(song.artist)}</a>${song.album ? `, <em>${e(song.album)}</em>` : ''}`,
         pending: song.status === 'pending' ? '<p id="pending" class="pending">Added by a visitor and not checked yet.</p>' : '',
-        about: page.aboutHtml(song, score, show),
+        about: words ? words.about : page.aboutHtml(song, null),
         dock,
       }),
     });
@@ -265,25 +252,36 @@ async function createSite({ publicDir, scoresDir, buildId, listSongs }) {
     });
   }
 
-  /** Admin sign-in for one device; the token stays in that browser. */
-  function renderAdmin(req) {
+  /**
+   * Sign-in of admins, or what an admin who is signed in can do about it.
+   * Scripts send the forms. method="post" is for the moment before they have
+   * loaded: a form without it would put the password into the address.
+   */
+  function renderSignIn(req, { admin, name }) {
+    const signIn = `<h1>Sign in</h1>
+  <form id="sign-in" class="admin-form" method="post">
+    <label class="field"><span>Name</span><input name="name" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="60" required></label>
+    <label class="field"><span>Password</span><input name="password" type="password" autocomplete="current-password" maxlength="200" required></label>
+    <button class="button" type="submit">Sign in</button>
+  </form>`;
+    const signedIn = `<h1>You are signed in</h1>
+  <p>Songs you add go live as checked, and song pages get buttons to check, replace and delete a song.</p>
+  <p class="row"><a class="button" href="/">Go to the tabs</a> <button id="sign-out" class="button quiet" type="button">Sign out</button> <button id="sign-out-all" class="button quiet" type="button">Sign out on every device</button></p>
+  <h2>Change the password</h2>
+  <form id="change-password" class="admin-form" method="post">
+    <input name="name" autocomplete="username" value="${e(name)}" hidden>
+    <label class="field"><span>Current password</span><input name="current" type="password" autocomplete="current-password" maxlength="200" required></label>
+    <label class="field"><span>New password, 10 characters or more</span><input name="password" type="password" autocomplete="new-password" minlength="10" maxlength="200" required></label>
+    <button class="button" type="submit">Change it</button>
+  </form>`;
     return render(req, {
-      path: '/admin',
-      title: 'Admin sign-in | GITARPLK',
-      description: 'Sign in as an admin on this device.',
+      path: req.path,
+      title: 'Sign in | GITARPLK',
+      description: 'Sign in to GITARPLK.',
       index: false,
       content: `<main id="main" class="page">
-  <h1>Admin on this device</h1>
-  <p id="admin-intro">Paste the admin token made for this device. It stays in this browser. Songs you add go live as checked, and song pages get buttons to check, replace and delete a song.</p>
-  <form id="admin-form" class="admin-form" autocomplete="off">
-    <label class="field"><span>Admin token</span><input id="admin-token" name="token" type="password" spellcheck="false" autocapitalize="off" placeholder="gpk_…" required></label>
-    <button class="button" type="submit">Sign in</button>
-  </form>
-  <div id="admin-signed-in" hidden>
-    <p>This device is signed in as an admin. Open a song to see the admin buttons.</p>
-    <p class="row"><a class="button" href="/">Go to the tabs</a> <button id="admin-sign-out" class="button quiet" type="button">Sign out on this device</button></p>
-  </div>
-  <p id="admin-error" class="form-error" role="alert" hidden></p>
+  ${admin ? signedIn : signIn}
+  <p id="sign-in-error" class="form-error" role="alert" hidden></p>
 </main>`,
     });
   }
@@ -327,9 +325,9 @@ ${urls.map((u) => `  <url><loc>${e(base + u.loc)}</loc>${u.lastmod ? `<lastmod>$
     }
   }
 
-  const robots = (req) => `User-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`;
+  const robots = (req) => `User-agent: *\nAllow: /\n\nSitemap: ${baseUrl(req)}/sitemap.xml\n`;
 
-  return { renderHome, renderArtist, renderSong, renderNew, renderGuide, renderAdmin, renderNotFound, sitemap, robots, describeScore, slug };
+  return { renderHome, renderArtist, renderSong, renderNew, renderGuide, renderSignIn, renderNotFound, sitemap, robots, describeScore, slug };
 }
 
 /** JSON safe inside a <script> element. */

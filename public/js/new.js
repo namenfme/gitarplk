@@ -7,7 +7,7 @@ import { readScoreFile } from './score.js';
 import { EditorUi } from './editor-ui.js';
 import { saveDraft, readDraft, dropDraft } from './draft.js';
 import { bindDrop } from './drop.js';
-import { adminHeaders } from './admin.js';
+import { ownHeaders } from './admin.js';
 import { songPath } from './slug.js';
 import { blankSong } from '../engine/editor.js';
 import { defaultTrack } from '../engine/instruments.js';
@@ -163,7 +163,7 @@ $('publish').addEventListener('submit', async (event) => {
     body.append('artist', artist);
     if (draft.edited) body.append('score', new Blob([JSON.stringify(serializeSong({ ...song, title, artist }))]), 'tab.json');
     else body.append('score', new Blob([draft.bytes]), draft.name);
-    const response = await fetch('/api/songs', { method: 'POST', body, headers: adminHeaders() });
+    const response = await fetch('/api/songs', { method: 'POST', body, headers: ownHeaders });
     const saved = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(saved.error || `The server answered ${response.status}`);
     clearTimeout(timer);

@@ -270,6 +270,7 @@ input[type='search']::-webkit-search-cancel-button { appearance: none; }
 .page .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 24px; }
 .page .song-list { margin-top: 24px; }
 .admin-form { display: grid; gap: 14px; margin: 24px 0; max-width: 440px; }
+.icons { position: absolute; }
 
 .guide h1 { max-width: 22ch; margin-bottom: clamp(24px, 4vw, 56px); }
 .guide-toc { position: sticky; top: 24px; align-self: start; display: grid; justify-items: start; padding-right: 24px; }

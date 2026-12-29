@@ -12,7 +12,7 @@
 import { ByteReader, BitReader, ParseError, decodeText, readZip, parseXml, child, children, textAt } from './io.js';
 import {
   createSong, createMasterBar, createTrack, createMeasure, createBeat, createNote,
-  finishSong, STANDARD_TUNING,
+  createBudget, finishSong, STANDARD_TUNING,
 } from './model.js';
 
 export { ParseError };
@@ -48,7 +48,18 @@ export function detectFormat(bytes) {
 
 const MAX_BARS = 4000;
 const MAX_TRACKS = 64;
-const MAX_BEATS = 512;
+const MAX_BEATS = 512; // of one voice in one bar
+const MAX_VOICES = 4;
+const MAX_CHORD = 16;
+const MAX_STRINGS = 12;
+
+function checkSize(bars, tracks) {
+  if (!(bars >= 0 && bars <= MAX_BARS)) throw new ParseError(`Unreasonable bar count ${bars}`);
+  if (!(tracks >= 1 && tracks <= MAX_TRACKS)) throw new ParseError(`Unreasonable track count ${tracks}`);
+}
+
+/** Guitar Pro itself goes up to 32 beats in a bar. */
+const beatsInBar = (value) => (value >= 1 && value <= 32 ? value : 4);
 
 function readStringByteLength(r, size) {
   const len = r.u8();
@@ -153,8 +164,7 @@ export function parseGp345(bytes) {
 
   const barCount = r.i32();
   const trackCount = r.i32();
-  if (barCount < 0 || barCount > MAX_BARS) throw new ParseError(`Unreasonable bar count ${barCount}`);
-  if (trackCount < 1 || trackCount > MAX_TRACKS) throw new ParseError(`Unreasonable track count ${trackCount}`);
+  checkSize(barCount, trackCount);
 
   // Master bars
   for (let i = 0; i < barCount; i++) {
@@ -191,7 +201,7 @@ export function parseGp345(bytes) {
       r.u8(); // triplet feel
       r.u8();
     }
-    if (!(mb.timeSignature[0] > 0)) mb.timeSignature[0] = 4;
+    mb.timeSignature[0] = beatsInBar(mb.timeSignature[0]);
     if (![1, 2, 4, 8, 16, 32].includes(mb.timeSignature[1])) mb.timeSignature[1] = 4;
     song.masterBars.push(mb);
   }
@@ -241,8 +251,10 @@ export function parseGp345(bytes) {
   }
 
   // Bars: for each master bar, one bar per track
+  const spend = createBudget();
   for (let b = 0; b < barCount; b++) {
     for (let t = 0; t < trackCount; t++) {
+      spend(1);
       const track = song.tracks[t];
       const measure = { voices: [] };
       if (version >= 500) r.u8(); // padding / line-break flag
@@ -253,7 +265,8 @@ export function parseGp345(bytes) {
         const voice = [];
         for (let i = 0; i < beatCount; i++) {
           const beat = readGpBeat(r, version, track, voice);
-          if (beat) voice.push(beat);
+          spend(1 + beat.notes.length);
+          voice.push(beat);
         }
         if (v === 0 || voice.some((beat) => beat.notes.length)) measure.voices.push(voice);
       }
@@ -583,7 +596,9 @@ function readBcfs(data) {
   const int = (o) => (o + 4 <= data.length ? view.getInt32(o, true) : 0);
   const files = new Map();
   let offset = SECTOR;
+  let unused = Math.ceil(data.length / SECTOR); // a sector belongs to one file
   while (offset + 3 < data.length) {
+    let last = offset;
     if (int(offset) === 2) {
       const nameField = data.subarray(offset + 4, offset + 131);
       const nul = nameField.indexOf(0);
@@ -595,12 +610,13 @@ function readBcfs(data) {
       for (let k = 0; ; k++) {
         const sector = int(pointers + 4 * k);
         if (!sector) break;
-        offset = sector * SECTOR;
-        const chunk = data.subarray(offset, offset + SECTOR);
+        if (sector < 0 || --unused < 0) throw new ParseError('Corrupt GPX container');
+        last = sector * SECTOR;
+        const chunk = data.subarray(last, last + SECTOR);
         chunks.push(chunk);
         total += chunk.length;
       }
-      const file = new Uint8Array(Math.min(size, total));
+      const file = new Uint8Array(Math.max(0, Math.min(size, total)));
       let p = 0;
       for (const chunk of chunks) {
         const n = Math.min(chunk.length, file.length - p);
@@ -610,7 +626,8 @@ function readBcfs(data) {
       }
       files.set(name, file);
     }
-    offset += SECTOR;
+    // Only ever forward: a file that points back would be read for ever.
+    offset = Math.max(offset, last) + SECTOR;
   }
   return files;
 }
@@ -657,10 +674,11 @@ export function parseGpif(xml) {
   const barsById = byId('Bars', 'Bar');
 
   const score = child(root, 'Score');
+  const words = (node, path, max) => textAt(node, path).slice(0, max);
   const song = createSong({
-    title: textAt(score, 'Title'),
-    artist: textAt(score, 'Artist'),
-    album: textAt(score, 'Album'),
+    title: words(score, 'Title', 200),
+    artist: words(score, 'Artist', 200),
+    album: words(score, 'Album', 200),
   });
 
   // Tempo automations live on the master track.
@@ -679,6 +697,8 @@ export function parseGpif(xml) {
 
   // Tracks
   const trackNodes = children(child(root, 'Tracks'), 'Track');
+  const masterBarNodes = children(child(root, 'MasterBars'), 'MasterBar');
+  checkSize(masterBarNodes.length, trackNodes.length);
   const staffCounts = [];
   const articulations = []; // per track: GP7 drum kit, indexed by <InstrumentArticulation>
   for (const node of trackNodes) {
@@ -710,8 +730,8 @@ export function parseGpif(xml) {
     const params = strip ? textAt(strip, 'Parameters').trim().split(/\s+/).map(Number) : [];
     song.tracks.push(
       createTrack({
-        name: textAt(node, 'Name') || `Track ${song.tracks.length + 1}`,
-        strings: !isPercussion && pitches.length ? pitches.slice().reverse() : [],
+        name: words(node, 'Name', 80) || `Track ${song.tracks.length + 1}`,
+        strings: !isPercussion && pitches.length ? pitches.slice(0, MAX_STRINGS).reverse() : [],
         capo,
         program: isPercussion ? 0 : programText ? Number(programText) : 25,
         channel: channelText ? Number(channelText) : song.tracks.length,
@@ -725,15 +745,15 @@ export function parseGpif(xml) {
   staffCounts.reduce((acc, n, i) => ((staffOffset[i] = acc), acc + n), 0);
 
   // Master bars
-  const masterBarNodes = children(child(root, 'MasterBars'), 'MasterBar');
+  const spend = createBudget();
   masterBarNodes.forEach((node, index) => {
     const [num, den] = (textAt(node, 'Time') || '4/4').split('/').map(Number);
     const repeat = child(node, 'Repeat');
     const mb = createMasterBar({
-      timeSignature: [num > 0 ? num : 4, [1, 2, 4, 8, 16, 32].includes(den) ? den : 4],
+      timeSignature: [beatsInBar(num), [1, 2, 4, 8, 16, 32].includes(den) ? den : 4],
       repeatStart: repeat ? repeat.attrs.start === 'true' : false,
       repeatCount: repeat && repeat.attrs.end === 'true' ? Number(repeat.attrs.count) || 2 : 0,
-      section: textAt(node, 'Section/Text'),
+      section: words(node, 'Section/Text', 80),
       tempoChanges: (tempoByBar.get(index) || []).filter((t) => !(index === 0 && t.position === 0)),
     });
     for (const n of ids(textAt(node, 'AlternateEndings'))) if (n >= 1 && n <= 8) mb.alternateEndings |= 1 << (n - 1);
@@ -747,19 +767,21 @@ export function parseGpif(xml) {
   });
 
   function readGpifBar(barNode, track, kit) {
+    spend(1);
     const measure = createMeasure([]);
     measure.voices = [];
     if (!barNode) return createMeasure([]);
-    const voiceIds = ids(textAt(barNode, 'Voices')).filter((id) => id >= 0);
+    const voiceIds = ids(textAt(barNode, 'Voices')).filter((id) => id >= 0).slice(0, MAX_VOICES);
     for (const voiceId of voiceIds) {
       const voiceNode = voicesById.get(voiceId);
       if (!voiceNode) continue;
       const voice = [];
       let pendingGrace = null;
-      for (const beatId of ids(textAt(voiceNode, 'Beats'))) {
+      for (const beatId of ids(textAt(voiceNode, 'Beats')).slice(0, MAX_BEATS)) {
         const beatNode = beatsById.get(beatId);
         if (!beatNode) continue;
         const beat = readGpifBeat(beatNode, track, kit);
+        spend(1 + beat.notes.length);
         if (child(beatNode, 'GraceNotes')) {
           pendingGrace = beat.notes;
           continue;
@@ -793,7 +815,7 @@ export function parseGpif(xml) {
         if (n > 0 && d > 0 && n !== d) beat.tuplet = { n, d };
       }
     }
-    const text = textAt(node, 'FreeText');
+    const text = words(node, 'FreeText', 200);
     if (text) beat.text = text;
     const dynamic = GPIF_DYNAMICS[textAt(node, 'Dynamic').trim().toUpperCase()];
     const tremolo = { '1/2': 8, '1/4': 16, '1/8': 32 }[textAt(node, 'Tremolo')];
@@ -804,7 +826,7 @@ export function parseGpif(xml) {
       if (direction === 'up' || direction === 'down') beat.stroke = direction;
     }
 
-    for (const noteId of ids(textAt(node, 'Notes'))) {
+    for (const noteId of ids(textAt(node, 'Notes')).slice(0, MAX_CHORD)) {
       const noteNode = notesById.get(noteId);
       if (!noteNode) continue;
       const note = track.isPercussion ? readGpifDrum(noteNode, kit) : track.strings.length ? readGpifNote(noteNode, track) : readGpifPitched(noteNode);
